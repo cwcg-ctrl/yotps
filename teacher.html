@@ -58,6 +58,7 @@
     <span id="uidLine" class="w-full text-[11px] text-slate-400 dark:text-slate-500 font-mono -mt-1"></span>
     <button id="clearBtn" class="bg-white hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-900/40 text-rose-500 border border-rose-200 dark:border-rose-800 font-bold rounded-full px-4 py-2 shadow text-sm">🗑 剷除已篩選數據</button>
     <button id="csvBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-full px-4 py-2 shadow text-sm">⬇ 匯出 CSV</button>
+    <button id="boardsBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-full px-4 py-2 shadow text-sm">🏆 排名榜</button>
     <button id="themeBtn" class="bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold rounded-full px-4 py-2 shadow text-sm">🌙 深色模式</button>
     <button id="logoutBtn" class="bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold rounded-full px-4 py-2 shadow text-sm">登出</button>
   </div>
@@ -104,6 +105,12 @@
     <div id="weakSummary" class="text-sm font-bold text-rose-500 dark:text-rose-300 mb-3"></div>
     <div id="weakBars" class="space-y-2"></div>
     <div id="weakStudents" class="mt-3 flex flex-wrap gap-1.5"></div>
+  </div>
+
+  <div id="boardBox" class="hidden bg-white dark:bg-slate-800 rounded-2xl shadow p-4 mb-5">
+    <div class="text-sm font-black text-slate-500 dark:text-slate-400 mb-3">🏆 大佬戰排名榜存檔（老師喺遊戲完結嗰陣撳「💾 儲存排名榜」就會入嚟）</div>
+    <div id="boardList" class="space-y-3"></div>
+    <p id="boardEmpty" class="hidden text-sm text-slate-400 font-bold">暫時未有存檔。</p>
   </div>
 
   <div id="studentList" class="space-y-3"></div>
@@ -245,7 +252,55 @@ function listen(){
     $("emptyMsg").textContent = err.code === "permission-denied" ? "⛔ 此帳號沒有存取權限（規則只准老師帳號讀取數據）。" : "讀取失敗：" + err.message;
     $("emptyMsg").classList.remove("hidden");
   });
+  listenBoards();
 }
+/* ---------- 🏆 排名榜存檔 ---------- */
+let allBoards = [], unsubBoards = null;
+const expandedBoards = new Set();
+function listenBoards(){
+  if(unsubBoards) return;
+  unsubBoards = db.collection("leaderboards").orderBy("savedAt", "desc").limit(50).onSnapshot(snap => {
+    allBoards = snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    renderBoards();
+  }, () => { /* 冇存檔或者規則未開通都唔好阻住主畫面 */ });
+}
+function renderBoards(){
+  const box = $("boardList"); if(!box) return;
+  $("boardEmpty").classList.toggle("hidden", allBoards.length > 0);
+  box.innerHTML = allBoards.map(b => {
+    const when = b.savedAt && b.savedAt.toDate ? b.savedAt.toDate().toLocaleString("zh-HK", { hour12: false }) : "";
+    const ents = Array.isArray(b.entries) ? b.entries : [];
+    const open = expandedBoards.has(b._id);
+    const rowsHtml = ents.map(e => {
+      const medal = e.rank === 1 ? "🥇" : e.rank === 2 ? "🥈" : e.rank === 3 ? "🥉" : e.rank + ".";
+      return `<div class="flex items-center gap-2 py-1 ${e.dead ? "opacity-60" : ""}"><span class="w-8">${medal}</span><span class="font-bold">${e.cls || ""} 班 ${e.sid || ""} 號</span><span class="flex-1"></span><span class="font-black">傷害 ${e.dmg || 0}</span><span>${e.dead ? "💀 已陣亡" : "🟢 存活"}</span></div>`;
+    }).join("");
+    return `<div class="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
+      <button class="boardHead w-full flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50" data-b="${b._id}">
+        <span class="font-black">🏆 房 ${b.room || "?"}${b.rounds ? "（打到第 " + b.rounds + " 隻）" : ""}</span>
+        <span class="text-sm font-bold text-slate-500 dark:text-slate-400">${gameLabel(b.game)}・${ents.length} 位學生</span>
+        <span class="flex-1"></span><span class="text-sm font-bold text-slate-400">${when}</span>
+        <span class="text-slate-400">${open ? "▲" : "▼"}</span>
+      </button>
+      ${open ? `<div class="px-4 pb-3 text-sm">${rowsHtml || "<span class='text-slate-400 font-bold'>（冇學生記錄）</span>"}
+        <div class="mt-2 text-right"><button data-delb="${b._id}" class="delBoardBtn bg-white hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-900/40 text-rose-500 border border-rose-200 dark:border-rose-800 font-bold rounded-full px-3.5 py-1.5 text-xs shadow-sm">🗑 剷除呢份排名榜</button></div></div>` : ""}
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".boardHead").forEach(h => h.addEventListener("click", () => {
+    const id = h.dataset.b;
+    expandedBoards.has(id) ? expandedBoards.delete(id) : expandedBoards.add(id);
+    renderBoards();
+  }));
+  box.querySelectorAll(".delBoardBtn").forEach(btn => btn.addEventListener("click", async () => {
+    if(!confirm("真係剷除呢份排名榜存檔？刪咗就冇得返轉頭。")) return;
+    try{ await db.collection("leaderboards").doc(btn.dataset.delb).delete(); }catch(e){ alert("剷除失敗：" + e.message); }
+  }));
+}
+$("boardsBtn").addEventListener("click", () => {
+  const box = $("boardBox");
+  box.classList.toggle("hidden");
+  if(!box.classList.contains("hidden")) box.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 function buildFilters(){
   const gsel = $("gameFilter"), gcur = gsel.value;
   const games = [...new Set(allRows.map(r => r.game).filter(Boolean))].sort();

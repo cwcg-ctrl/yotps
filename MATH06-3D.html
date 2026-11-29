@@ -125,7 +125,19 @@
     </div>
     <button id="startBtn" class="mt-6 w-full bg-indigo-500 hover:bg-indigo-600 text-white text-xl font-black py-3.5 rounded-2xl shadow-lg shadow-indigo-500/30 transition">開始守城 ▶</button>
     <button id="guestBtn" class="mt-3 text-slate-300 underline text-sm font-bold">試玩模式（唔使輸入）</button>
+    <button id="histBtn" class="mt-3 ml-3 text-slate-300 underline text-sm font-bold">📜 我的記錄（本機）</button>
     <p class="text-xs text-slate-400 mt-3">答題記錄會傳送俾老師做分析（只記班別學號，唔記姓名）</p>
+  </div>
+</div>
+
+<!-- 我的記錄（本機） -->
+<div id="histScreen" class="hidden fixed inset-0 z-40 flex bg-slate-900/30 backdrop-blur-[2px] px-4 overflow-y-auto">
+  <div class="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-3xl shadow-2xl max-w-md w-full p-6 text-center m-auto">
+    <div class="text-4xl mb-1">📜</div>
+    <h2 id="histTitle" class="text-2xl font-black text-white">我的記錄</h2>
+    <p class="text-xs text-slate-400 font-bold mt-1">記錄存喺呢部機度；同一部機、輸入返同一個班別學號就睇得返。</p>
+    <div id="histList" class="mt-4 text-left space-y-2"></div>
+    <button id="histCloseBtn" class="mt-5 w-full bg-indigo-500 hover:bg-indigo-600 text-white font-black py-3 rounded-2xl shadow transition">返去</button>
   </div>
 </div>
 
@@ -142,7 +154,17 @@
     </div>
     <div id="hostPlayers" class="mt-3 text-slate-200 font-bold text-sm">👥 已加入：0 人</div>
     <ol id="hostTop" class="mt-2 text-left text-sm font-bold text-slate-200 space-y-1"></ol>
-    <button id="hostCloseBtn" class="mt-4 w-full bg-white/10 hover:bg-white/20 text-white text-lg font-black py-3 rounded-2xl shadow transition">完結房間</button>
+    <button id="hostCloseBtn" class="mt-4 w-full bg-white/10 hover:bg-white/20 text-white text-lg font-black py-3 rounded-2xl shadow transition">完結房間（出最後排名榜）</button>
+    <div id="hostFinal" class="hidden mt-4 text-left">
+      <div class="font-black text-amber-200 text-lg text-center">🏆 最後排名榜</div>
+      <ol id="finalList" class="mt-2 text-sm font-bold text-slate-200 space-y-1"></ol>
+      <p id="saveBoardMsg" class="hidden text-xs text-emerald-300 mt-2 font-bold text-center"></p>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button id="saveBoardBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-black py-3 rounded-2xl shadow transition">💾 儲存排名榜</button>
+        <button id="dlCsvBtn" class="bg-white/10 hover:bg-white/20 text-white font-black py-3 rounded-2xl shadow transition">⬇️ 下載 CSV</button>
+      </div>
+      <button id="confirmCloseBtn" class="mt-2 w-full bg-rose-500/80 hover:bg-rose-500 text-white font-black py-3 rounded-2xl shadow transition">✅ 完成並關閉房間</button>
+    </div>
   </div>
 </div>
 
@@ -161,6 +183,7 @@
     <div class="mt-4 bg-white/10 rounded-2xl p-3.5"><div class="text-xs font-bold text-slate-400">🎯 準確率</div><div id="ovAcc" class="text-2xl font-black text-amber-300">—</div></div>
     <div id="ovAnalysis" class="mt-4 text-left"></div>
     <p id="sendStatus" class="text-xs text-slate-400 mt-3"></p>
+    <p id="ovRank" class="text-base font-black text-amber-300 mt-1"></p>
     <button id="againBtn" class="mt-4 w-full bg-indigo-500 hover:bg-indigo-600 text-white text-xl font-black py-3.5 rounded-2xl shadow-lg shadow-indigo-500/30 transition">再守一次 🔄</button>
     <button id="homeBtn" class="mt-3 w-full bg-white/10 hover:bg-white/20 text-white text-lg font-black py-3 rounded-2xl shadow transition flex items-center justify-center gap-2">🏠 回到首頁</button>
     <button id="csvBtn" class="mt-3 text-slate-300 underline text-sm font-bold">下載今次記錄（CSV）</button>
@@ -200,7 +223,11 @@ const FbLog = {
     try{
       const batch = this.db.batch();
       const col = this.db.collection("rows");
-      rows.forEach(r => batch.set(col.doc(), Object.assign({}, r, { cts: firebase.firestore.FieldValue.serverTimestamp() })));
+      rows.forEach(r => {
+        const clean = {};   // 防護：剔走 undefined 欄位，一格壞唔好拖冧成批記錄
+        Object.keys(r).forEach(k => { if(r[k] !== undefined) clean[k] = r[k]; });
+        batch.set(col.doc(), Object.assign(clean, { cts: firebase.firestore.FieldValue.serverTimestamp() }));
+      });
       batch.commit().catch(()=>{});
     }catch(e){}
   },
@@ -2416,7 +2443,7 @@ function pickOption(btn){
   const firstPick = !S.qPicked; S.qPicked = true;
   const qMs = Math.round(now - S.qStart);   // 由題目出現到第一次㩒嘅時間（判斷有冇亂撞用）
   DataLog.row({ kind:"answer", t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
-                session:S.sessionId, qn:S.qNo, q:S.q.text.replace(" =",""), chosen, ans:S.q.ans, ok:ok?1:0, ms });
+                session:DataLog.sessionId, qn:S.qNo, q:S.q.text.replace(" =",""), chosen, ans:S.q.ans, ok:ok?1:0, ms });
   if(ok){
     if(firstPick){
       S.guessStreak = Math.max(0, (S.guessStreak || 0) - 1);   // 第一㩒啱：唔一次過清零，逐題慢慢回復（減 1）；同題試到啱嗰啲唔計
@@ -2507,16 +2534,59 @@ function gameOver(){
   $('ovAnalysis').innerHTML = buildAnalysis();
   const ad = analysisData();
   DataLog.row({ kind:"session", t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
-                session:S.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
+                session:DataLog.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
                 right:S.right, wrong:S.wrong, acc: tot ? Math.round(S.right / tot * 100) : 0,
                 weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText(),
                 room: (typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "", bossDmg: (typeof Boss !== "undefined" && Boss.myDmg) || 0 });
   DataLog.flush();
+  histSave({ t:new Date().toISOString(), right:S.right, wrong:S.wrong,
+             acc: tot ? Math.round(S.right / tot * 100) : 0, kills:S.playerKills,
+             seconds:Math.round(S.elapsed), analysis: analysisText(),
+             room:(typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "" });
   if(typeof Boss !== "undefined") Boss.onGameOver();   // 大佬戰：即刻沖晒未送出嘅傷害 + 收起血條
   $('sendStatus').textContent = (DATA_ENDPOINT || FIREBASE_CONFIG) ? "📤 記錄已傳送俾老師" : "（試玩模式：記錄未傳送，可以下載 CSV）";
   $('panel').classList.add('hidden');
   $('hud').classList.add('hidden');
   setTimeout(()=> $('overScreen').classList.remove('hidden'), 700);
+}
+/* ================= 我的記錄（本機儲存，Nelson 2026-11-29 揀咗本機版） ================= */
+const HIST_KEY = "zombieHist_v1";
+function histLoad(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY)) || {}; }catch(e){ return {}; } }
+function histSave(rec){
+  if(!DataLog.cls || DataLog.cls === "試玩" || !DataLog.sid || DataLog.sid === "0") return;   // 試玩唔留記錄
+  try{
+    const all = histLoad();
+    const k = DataLog.cls + "|" + DataLog.sid;
+    const arr = all[k] || [];
+    arr.unshift(rec);
+    all[k] = arr.slice(0, 10);   // 每位學生喺本機留最近 10 場
+    localStorage.setItem(HIST_KEY, JSON.stringify(all));
+  }catch(e){}
+}
+function showHistory(){
+  const cls = $("clsInput").value.trim(), sid = $("sidInput").value.trim();
+  const listEl = $("histList");
+  $("histScreen").classList.remove("hidden");
+  if(!cls || !sid){
+    $("histTitle").textContent = "我的記錄";
+    listEl.innerHTML = "<p class='text-slate-300 font-bold text-center py-4'>請先喺開始畫面輸入你嘅班別同學號，再撳「📜 我的記錄」嚟睇返自己嘅記錄 🙏</p>";
+    return;
+  }
+  $("histTitle").textContent = "我的記錄（" + cls + " 班 " + sid + " 號）";
+  const arr = histLoad()[cls + "|" + sid] || [];
+  if(!arr.length){
+    listEl.innerHTML = "<p class='text-slate-300 font-bold text-center py-4'>呢部機暫時未有你嘅記錄 — 玩完一局，記錄就會出現喺度 📜</p>";
+    return;
+  }
+  listEl.innerHTML = arr.map(r => {
+    const d = new Date(r.t);
+    const when = isNaN(d) ? "" : d.toLocaleString("zh-HK", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    return "<div class='bg-white/10 rounded-2xl p-3.5'>" +
+      "<div class='flex justify-between font-black text-white text-sm'><span>🗓 " + when + (r.room ? " <span class='text-amber-300'>👑 大佬戰 房 " + r.room + "</span>" : "") + "</span><span>⭐ 擊倒 " + (r.kills || 0) + "</span></div>" +
+      "<div class='text-sm font-bold text-slate-200 mt-1'>✅ 答啱 " + (r.right || 0) + "・❌ 答錯 " + (r.wrong || 0) + "・正確率 " + (r.acc || 0) + "%・⏱ " + fmt(r.seconds || 0) + "</div>" +
+      (r.analysis ? "<div class='text-xs font-bold text-rose-200/90 mt-1'>🎯 " + r.analysis + "</div>" : "") +
+      "</div>";
+  }).join("");
 }
 function backToMenu(){
   // 「回到首頁」= 返去呢隻 game 自己嘅開始畫面，唔係 yotps 主頁（2026-11-23 Nelson 澄清）
@@ -2967,6 +3037,8 @@ $('startBtn').addEventListener("click", ()=>{
   startGame(cls, sid);
 });
 $('guestBtn').addEventListener("click", ()=> startGame("試玩", "0"));
+$('histBtn').addEventListener("click", showHistory);
+$('histCloseBtn').addEventListener("click", ()=> $('histScreen').classList.add('hidden'));
 $('againBtn').addEventListener("click", ()=> startGame(DataLog.cls || "試玩", DataLog.sid || "0"));
 $('homeBtn').addEventListener("click", backToMenu);
 $('csvBtn').addEventListener("click", ()=>{
@@ -2993,6 +3065,7 @@ const Boss = {
   db: null, roomRef: null, playerRef: null, playerId: null,
   unsub: null, unsubPlayers: null,
   pending: 0, myDmg: 0, flushInt: null, wonTimer: null,
+  deadSelf: false, playersCache: [], boardSaved: false,
   mesh: null, flinchT: 0, deathT: 0, cheeredFor: 0, lastErr: "",
   HP_PER: 200, DMG: [10, 15, 25], BOSS_ANG: -Math.PI / 2, SIZE: 3.3,
 
@@ -3044,10 +3117,15 @@ const Boss = {
     let pid = clean(cls) + "-" + clean(sid);
     if(sid === "0") pid += "-" + Math.floor(Math.random() * 900 + 100);   // 試玩學生唔好撞身分
     const pref = ref.collection("players").doc(pid);
+    let resumeDmg = 0;
     try{
       const psnap = await pref.get();
-      if(!psnap.exists){
-        await pref.set({ cls, sid, dmg: 0, joined: FV.serverTimestamp() });
+      if(psnap.exists){
+        const pd = psnap.data();
+        if(pd.dead){ this.lastErr = "你已經完成咗呢一場（已陣亡），唔可以再入呢間房 🙏"; return false; }
+        resumeDmg = pd.dmg || 0;   // 未死過（例如斷線）：入返嚟繼續，貢獻接返之前嗰份
+      } else {
+        await pref.set({ cls, sid, dmg: 0, dead: false, joined: FV.serverTimestamp() });
         await db.runTransaction(async tx => {
           const rs = await tx.get(ref);
           if(!rs.exists) throw new Error("noroom");
@@ -3067,7 +3145,7 @@ const Boss = {
     if(this.code) this.leave();
     this.code = code; this.reportRoom = code; this.role = "player";
     this.roomRef = ref; this.playerRef = pref; this.playerId = pid;
-    this.pending = 0; this.myDmg = 0; this.cheeredFor = 0; this.state = snap.data();
+    this.pending = 0; this.myDmg = resumeDmg; this.deadSelf = false; this.cheeredFor = 0; this.state = snap.data();
     this.subscribe();
     clearInterval(this.flushInt);
     this.flushInt = setInterval(() => { if(this.pending > 0) this.flushNow(); }, 1000);
@@ -3106,13 +3184,19 @@ const Boss = {
   },
   subscribePlayers(){
     if(this.unsubPlayers) this.unsubPlayers();
-    this.unsubPlayers = this.roomRef.collection("players").orderBy("dmg", "desc").limit(8)
+    this.unsubPlayers = this.roomRef.collection("players").orderBy("dmg", "desc")
       .onSnapshot(qs => {
-        const items = [];
-        qs.forEach(p => { const d = p.data(); items.push("<li>🏅 " + d.cls + " 班 " + d.sid + " 號 — 傷害 " + (d.dmg || 0) + "</li>"); });
+        const arr = [];
+        qs.forEach(p => { const d = p.data(); arr.push({ id: p.id, cls: d.cls || "", sid: d.sid || "", dmg: d.dmg || 0, dead: !!d.dead }); });
+        this.playersCache = arr;
         const el = $("hostTop");
-        if(el) el.innerHTML = items.length ? "<li class='text-amber-200'>全班貢獻榜</li>" + items.join("") : "";
+        if(el) el.innerHTML = arr.length ? "<li class='text-amber-200'>🏆 全班排名（即時）</li>" + arr.map((p, i) => this.rankLine(p, i)).join("") : "";
       }, () => {});
+  },
+  rankLine(p, i){
+    const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + ".";
+    const st = p.dead ? "<span class='text-rose-300'>💀 已陣亡</span>" : "<span class='text-emerald-300'>🟢 存活</span>";
+    return "<li" + (p.dead ? " class='opacity-60'" : "") + ">" + medal + " " + p.cls + " 班 " + p.sid + " 號 — 傷害 " + p.dmg + " ・ " + st + "</li>";
   },
   async tryWin(){
     if(!this.roomRef) return;
@@ -3143,6 +3227,7 @@ const Boss = {
     }catch(e){}
   },
   onCorrect(){
+    if(this.deadSelf) return;   // 已陣亡嗰位同學：再玩只計單人部分，唔再扣大佬血
     if(this.role !== "player" || !this.state || this.state.status !== "active") return;
     if(!S.playing || S.over) return;
     const dmg = this.DMG[Math.min(2, Math.max(0, (S.weapon || 1) - 1))];
@@ -3184,14 +3269,29 @@ const Boss = {
   },
   onGameStart(){
     if(!this.code){ this.reportRoom = ""; this.myDmg = 0; return; }
-    this.myDmg = 0;
-    if(this.role === "player" && this.state && this.state.status !== "closed")
+    if(!this.deadSelf) this.myDmg = this.myDmg || 0;
+    const rk = $("ovRank"); if(rk) rk.textContent = "";
+    if(this.role === "player" && !this.deadSelf && this.state && this.state.status !== "closed")
       $("bossBar").classList.remove("hidden");
     this.renderBar();
   },
-  onGameOver(){
+  async onGameOver(){
     this.flushNow();
     $("bossBar").classList.add("hidden");
+    if(this.role === "player" && this.playerRef){
+      this.deadSelf = true;   // 一人一場：完場即鎖，呢間房唔可以再入／再貢獻
+      try{ await this.playerRef.update({ dead: true }); }catch(e){}
+      this.showMyRank();
+    }
+  },
+  async showMyRank(){
+    const el = $("ovRank"); if(!el || !this.roomRef) return;
+    try{
+      const qs = await this.roomRef.collection("players").orderBy("dmg", "desc").get();
+      let rank = 0, total = 0, found = false;
+      qs.forEach(p => { total++; if(!found){ rank++; if(p.id === this.playerId) found = true; } });
+      if(found) el.textContent = "👑 大佬戰全班排名：第 " + rank + " / " + total + " 名（我嘅貢獻：" + this.myDmg + "）";
+    }catch(e){}
   },
   detach(){   // 房完結：收起同步同大佬，但唔打斷學生嗰局
     if(this.unsub) this.unsub();
@@ -3207,8 +3307,57 @@ const Boss = {
   leave(){
     this.flushNow();
     this.detach();
-    this.reportRoom = ""; this.myDmg = 0; this.pending = 0;
+    this.reportRoom = ""; this.myDmg = 0; this.pending = 0; this.deadSelf = false;
     $("hostScreen").classList.add("hidden");
+    const hf = $("hostFinal"); if(hf) hf.classList.add("hidden");
+    const hc = $("hostCloseBtn"); if(hc) hc.classList.remove("hidden");
+  },
+  async fetchPlayers(){
+    if(!this.roomRef) return this.playersCache;
+    try{
+      const qs = await this.roomRef.collection("players").orderBy("dmg", "desc").get();
+      const arr = [];
+      qs.forEach(p => { const d = p.data(); arr.push({ id: p.id, cls: d.cls || "", sid: d.sid || "", dmg: d.dmg || 0, dead: !!d.dead }); });
+      this.playersCache = arr;
+    }catch(e){}
+    return this.playersCache;
+  },
+  async showFinal(){
+    const arr = await this.fetchPlayers();
+    const el = $("finalList");
+    if(el) el.innerHTML = arr.length ? arr.map((p, i) => this.rankLine(p, i)).join("") : "<li class='text-slate-400'>（冇學生加入過）</li>";
+    this.boardSaved = false;
+    const sb = $("saveBoardBtn"); if(sb){ sb.disabled = false; sb.textContent = "💾 儲存排名榜"; }
+    const sm = $("saveBoardMsg"); if(sm){ sm.textContent = ""; sm.classList.add("hidden"); }
+    $("hostFinal").classList.remove("hidden");
+    $("hostCloseBtn").classList.add("hidden");
+  },
+  async saveBoard(){
+    const btn = $("saveBoardBtn"), msgEl = $("saveBoardMsg");
+    if(this.boardSaved) return;
+    const db = await this.ensureDb();
+    if(!db){ if(msgEl){ msgEl.textContent = "❌ 連唔到後台，請檢查網絡再試"; msgEl.classList.remove("hidden"); } return; }
+    const arr = this.playersCache.map((p, i) => ({ rank: i + 1, cls: p.cls, sid: p.sid, dmg: p.dmg, dead: p.dead }));
+    try{
+      await db.collection("leaderboards").add({ game: (typeof GAME_ID !== "undefined" ? GAME_ID : "zombie-math-3d"),
+        room: this.code || "", rounds: (this.state && this.state.round) || 1,
+        savedAt: firebase.firestore.FieldValue.serverTimestamp(), entries: arr });
+      this.boardSaved = true;
+      if(btn){ btn.disabled = true; btn.textContent = "✅ 已儲存"; }
+      if(msgEl){ msgEl.textContent = "✅ 排名榜已儲存入教師後台（後台「🏆 排名榜」頁面睇得返）"; msgEl.classList.remove("hidden"); }
+    }catch(e){
+      if(msgEl){ msgEl.textContent = "❌ 儲存失敗，請再試"; msgEl.classList.remove("hidden"); }
+    }
+  },
+  downloadCsv(){
+    const rows = [["名次", "班別", "學號", "貢獻傷害", "狀態"]];
+    this.playersCache.forEach((p, i) => rows.push([i + 1, p.cls, p.sid, p.dmg, p.dead ? "已陣亡" : "存活"]));
+    const csv = "﻿" + rows.map(r => r.join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "大佬戰排名榜_房" + (this.code || "") + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
   async closeRoom(){
     if(this.roomRef){
@@ -3289,7 +3438,10 @@ $("hostBtn").addEventListener("click", async () => {
     Boss.renderBar();
   } else Boss.msg(Boss.lastErr || "開房唔到，請再試");
 });
-$("hostCloseBtn").addEventListener("click", () => Boss.closeRoom());
+$("hostCloseBtn").addEventListener("click", () => Boss.showFinal());
+$("saveBoardBtn").addEventListener("click", () => Boss.saveBoard());
+$("dlCsvBtn").addEventListener("click", () => Boss.downloadCsv());
+$("confirmCloseBtn").addEventListener("click", () => Boss.closeRoom());
 </script>
 </body>
 </html>
