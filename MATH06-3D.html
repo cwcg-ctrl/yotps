@@ -216,6 +216,8 @@ const GAME_ID = "zombie-math-3d";
 const FbLog = {
   db: null, queue: [], starting: false,
   row(r){ if(!FIREBASE_CONFIG) return; this.queue.push(r); if(this.queue.length >= 15) this.flush(); },
+  _timer: null,
+  armAuto(){ try{ this.init(); }catch(e){} if(this._timer) return; const self = this; this._timer = setInterval(function(){ try{ self.flush(); }catch(e){} }, 10000); },
   flush(){
     if(!FIREBASE_CONFIG || !this.queue.length) return;
     if(!this.db){ this.init(); if(!this.db && !this.starting) return; if(!this.db) return; }
@@ -2490,6 +2492,7 @@ function pickOption(btn){
 /* ================= 流程 ================= */
 function startGame(cls, sid){
   DataLog.start(cls, sid);
+  if (typeof FbLog !== "undefined" && FbLog.armAuto) FbLog.armAuto();
   Object.assign(S, { playing:true, over:false, hearts:5, kills:0, right:0, wrong:0,
                      elapsed:0, spawnTimer:1.0, nextWave:145 + Math.random()*15, phaseWarned:false, phaseJumped:false, jamUntil:0, qNo:0, lockUntil:0,
                      weapon:1, grenadeT:8, freezeT:0, freezeCd:0, healCd:30, playerKills:0,

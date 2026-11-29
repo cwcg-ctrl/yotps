@@ -1238,6 +1238,8 @@
         const FbLog = {
             db: null, queue: [], starting: false,
             row(r) { if (!FIREBASE_CONFIG) return; this.queue.push(r); if (this.queue.length >= 15) this.flush(); },
+            _timer: null,
+            armAuto() { try { this.init(); } catch (e) {} if (this._timer) return; const self = this; this._timer = setInterval(function () { try { self.flush(); } catch (e) {} }, 10000); },
             flush() {
                 if (!FIREBASE_CONFIG || !this.queue.length) return;
                 if (!this.db) { this.init(); if (!this.db && !this.starting) return; if (!this.db) return; }
@@ -1810,6 +1812,7 @@
             }
 
             if (typeof DataLog !== 'undefined') DataLog.begin(state.players, state.mode);
+            if (typeof FbLog !== 'undefined' && FbLog.armAuto) FbLog.armAuto();
 
             const startEl = document.getElementById('startScreen');
             if (startEl) startEl.classList.add('hidden');
