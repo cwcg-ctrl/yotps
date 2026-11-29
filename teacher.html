@@ -342,7 +342,10 @@ function sessions(){
     const s = map.get(key);
     if(r._id) s.ids.push(r._id);
     if(r.kind === "answer") s.answers.push(r);
-    if(r.kind === "session") s.session = r;
+    if(r.kind === "session"){
+      const cur = s.session;
+      if(!cur || (cur.finished === false && r.finished !== false) || ((cur.finished === false) === (r.finished === false) && rowTime(r) >= rowTime(cur))) s.session = r;
+    }
     s.last = Math.max(s.last, rowTime(r));
   }
   const arr = [...map.values()];
@@ -366,7 +369,7 @@ function render(flash){
   // 揀咗「全部遊戲」嗰陣各遊戲計分唔同（擊殺／分數冇得直接比），改用正確率統一比較；單一遊戲就用返嗰隻遊戲嘅成績
   const multiGame = new Set(list.map(s => s.game)).size > 1;
   const scoreOf = s => {
-    if(!s.session) return null;
+    if(!s.session || s.session.finished === false) return null;
     if(multiGame) return s.session.acc ?? accOf(s);
     if(s.game === "zombie-math-3d") return s.session.right ?? s.answers.filter(a => a.ok).length;   // 喪屍城用「答啱總題數」排名
     return s.session.score ?? s.session.kills ?? s.session.acc ?? accOf(s);
@@ -452,7 +455,11 @@ function render(flash){
     const playing = !s.session && (Date.now() - s.last < 90000);
     const metric = s.session ? (s.game === "zombie-math-3d" ? "答啱 " + (s.session.right ?? s.right) + " 題" + (s.session.kills != null ? "・擊倒 " + s.session.kills : "") : (s.session.score != null ? "分數 " + s.session.score : (s.session.kills != null ? "擊倒 " + s.session.kills : ""))) : "";
     const status = s.session
-      ? `<span class="bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-full text-xs font-black">✅ 已完成・${s.session.seconds || 0} 秒${metric ? "・" + metric : ""}</span>`
+      ? (s.session.finished === false
+          ? ((Date.now() - s.last < 90000)
+              ? `<span class="bg-rose-100 text-rose-500 dark:bg-rose-900/50 dark:text-rose-300 px-2.5 py-1 rounded-full text-xs font-black">🔴 玩緊・${s.session.seconds || 0} 秒${metric ? "・" + metric : ""}（中途存檔）</span>`
+              : `<span class="bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-300 px-2.5 py-1 rounded-full text-xs font-black">⏸ 未完成・${s.session.seconds || 0} 秒${metric ? "・" + metric : ""}（中途存檔）</span>`)
+          : `<span class="bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-full text-xs font-black">✅ 已完成・${s.session.seconds || 0} 秒${metric ? "・" + metric : ""}</span>`)
       : (playing ? `<span class="bg-rose-100 text-rose-500 dark:bg-rose-900/50 dark:text-rose-300 px-2.5 py-1 rounded-full text-xs font-black">🔴 玩緊</span>`
                  : `<span class="bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-300 px-2.5 py-1 rounded-full text-xs font-black">⏸ 未完成</span>`);
     const avg = n ? Math.round(s.answers.reduce((x,a)=> x + (a.ms||0), 0) / n) : 0;

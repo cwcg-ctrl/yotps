@@ -1239,6 +1239,14 @@
             db: null, queue: [], starting: false,
             row(r) { if (!FIREBASE_CONFIG) return; this.queue.push(r); if (this.queue.length >= 15) this.flush(); },
             _timer: null,
+            setRow(id, r) {
+                if (!FIREBASE_CONFIG) return;
+                if (!this.db) { this.init(); return; }
+                const clean = {};
+                Object.keys(r).forEach(k => { if (r[k] !== undefined) clean[k] = r[k]; });
+                clean.cts = firebase.firestore.FieldValue.serverTimestamp();
+                try { this.db.collection("rows").doc(id).set(clean).catch(() => {}); } catch (e) {}
+            },
             armAuto() { try { this.init(); } catch (e) {} if (this._timer) return; const self = this; this._timer = setInterval(function () { try { self.flush(); } catch (e) {} }, 10000); },
             flush() {
                 if (!FIREBASE_CONFIG || !this.queue.length) return;
@@ -1339,8 +1347,36 @@
                     + (weak ? `｜弱點：${this.catShort(weak)}` : '');
                 return { text, weakCat: (st.wrong && weak) ? this.catShort(weak) : null, strongCat: strong ? this.catShort(strong) : null, st };
             },
+            snapInt: null,
+            armSnap() {
+                if (this.snapInt) return;
+                const self = this;
+                this.snapInt = setInterval(function () { try { self.snapshot(); } catch (e) {} }, 30000);
+            },
+            snapshot() {
+                if (!this.session) return;
+                const seconds = Math.round((Date.now() - this.startAt) / 1000);
+                state.players.forEach(p => {
+                    if (!p.logged) return;
+                    const st = this.stats[p.id];
+                    if (!st) return;
+                    const a = this.analysisOf(p);
+                    const total = st.right + st.wrong;
+                    const docId = ('sess_' + GAME_ID + '_' + this.session + '_' + (p.cls || '') + '_' + p.sid).replace(/\//g, '_');
+                    FbLog.setRow(docId, {
+                        kind: 'session', game: GAME_ID, cls: p.cls || '', sid: p.sid, session: this.session,
+                        mode: (typeof state !== 'undefined' && state.mode) || '', len: (typeof state !== 'undefined' && state.gameLength) || '',
+                        seconds, right: st.right, wrong: st.wrong,
+                        acc: total ? Math.round(st.right / total * 100) : 0,
+                        win: false, finished: false,
+                        weakOp: a ? a.weakCat : null, weakTable: null,
+                        analysis: a ? a.text : '', t: Date.now()
+                    });
+                });
+            },
             finish(winner) {
                 if (!this.session) return;
+                if (this.snapInt) { clearInterval(this.snapInt); this.snapInt = null; }
                 const seconds = Math.round((Date.now() - this.startAt) / 1000);
                 state.players.forEach(p => {
                     if (!p.logged) return;
@@ -1354,6 +1390,7 @@
                         seconds, right: st.right, wrong: st.wrong,
                         acc: total ? Math.round(st.right / total * 100) : 0,
                         win: !!(winner && winner.id === p.id),
+                        finished: true,
                         weakOp: a ? a.weakCat : null, weakTable: null,
                         analysis: a ? a.text : '', t: Date.now()
                     });
@@ -1813,6 +1850,7 @@
 
             if (typeof DataLog !== 'undefined') DataLog.begin(state.players, state.mode);
             if (typeof FbLog !== 'undefined' && FbLog.armAuto) FbLog.armAuto();
+            if (typeof DataLog !== 'undefined' && DataLog.armSnap) DataLog.armSnap();
 
             const startEl = document.getElementById('startScreen');
             if (startEl) startEl.classList.add('hidden');

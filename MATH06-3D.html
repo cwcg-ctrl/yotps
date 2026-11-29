@@ -217,6 +217,14 @@ const FbLog = {
   db: null, queue: [], starting: false,
   row(r){ if(!FIREBASE_CONFIG) return; this.queue.push(r); if(this.queue.length >= 15) this.flush(); },
   _timer: null,
+  setRow(id, r){
+    if(!FIREBASE_CONFIG) return;
+    if(!this.db){ this.init(); return; }   // 未連線就跳過今次，下一輪再寫
+    const clean = {};
+    Object.keys(r).forEach(k => { if(r[k] !== undefined) clean[k] = r[k]; });
+    clean.cts = firebase.firestore.FieldValue.serverTimestamp();
+    try{ this.db.collection("rows").doc(id).set(clean).catch(() => {}); }catch(e){}
+  },
   armAuto(){ try{ this.init(); }catch(e){} if(this._timer) return; const self = this; this._timer = setInterval(function(){ try{ self.flush(); }catch(e){} }, 10000); },
   flush(){
     if(!FIREBASE_CONFIG || !this.queue.length) return;
@@ -2493,6 +2501,8 @@ function pickOption(btn){
 function startGame(cls, sid){
   DataLog.start(cls, sid);
   if (typeof FbLog !== "undefined" && FbLog.armAuto) FbLog.armAuto();
+  clearInterval(window.__snapInt);
+  window.__snapInt = setInterval(() => { try{ snapSession(); }catch(e){} }, 30000);
   Object.assign(S, { playing:true, over:false, hearts:5, kills:0, right:0, wrong:0,
                      elapsed:0, spawnTimer:1.0, nextWave:145 + Math.random()*15, phaseWarned:false, phaseJumped:false, jamUntil:0, qNo:0, lockUntil:0,
                      weapon:1, grenadeT:8, freezeT:0, freezeCd:0, healCd:30, playerKills:0,
@@ -2526,6 +2536,21 @@ function startGame(cls, sid){
   showToast("🪖 新手保護期：軍隊會保護你 30 秒！");
   if(typeof Boss !== "undefined") Boss.onGameStart();   // 大佬戰：入咗房就顯示共享血條
 }
+function buildSessionRow(finished){
+  const tot = S.right + S.wrong;
+  const ad = analysisData();
+  return { kind:"session", t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
+           session:DataLog.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
+           right:S.right, wrong:S.wrong, acc: tot ? Math.round(S.right / tot * 100) : 0,
+           weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText(),
+           room: (typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "", bossDmg: (typeof Boss !== "undefined" && Boss.myDmg) || 0,
+           mode: DataLog.cls === "試玩" ? "guest" : (((typeof Boss !== "undefined") && (Boss.code || Boss.reportRoom)) ? "boss" : "solo"),
+           finished: !!finished };
+}
+function snapSession(){   // 中途存檔：每 30 秒將場次總結寫入同一個 doc，未打完都保留最後狀態
+  if(!S.playing || S.over || !DataLog.cls) return;
+  FbLog.setRow("sess_" + GAME_ID + "_" + DataLog.sessionId, buildSessionRow(false));
+}
 function gameOver(){
   S.over = true; S.playing = false; sfxOver(); stopBGM(); $('idleBanner').classList.add('hidden'); idleUiKey = "hide";
   $('ovTime').textContent = fmt(S.elapsed);
@@ -2536,12 +2561,7 @@ function gameOver(){
   $('ovAcc').textContent = tot ? Math.round(S.right / tot * 100) + "%" : "—";
   $('ovAnalysis').innerHTML = buildAnalysis();
   const ad = analysisData();
-  DataLog.row({ kind:"session", t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
-                session:DataLog.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
-                right:S.right, wrong:S.wrong, acc: tot ? Math.round(S.right / tot * 100) : 0,
-                weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText(),
-                room: (typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "", bossDmg: (typeof Boss !== "undefined" && Boss.myDmg) || 0,
-                mode: DataLog.cls === "試玩" ? "guest" : (((typeof Boss !== "undefined") && (Boss.code || Boss.reportRoom)) ? "boss" : "solo") });
+  DataLog.row(buildSessionRow(true));
   DataLog.flush();
   histSave({ t:new Date().toISOString(), right:S.right, wrong:S.wrong,
              acc: tot ? Math.round(S.right / tot * 100) : 0, kills:S.playerKills,
@@ -3070,6 +3090,7 @@ const Boss = {
   unsub: null, unsubPlayers: null,
   pending: 0, myDmg: 0, flushInt: null, wonTimer: null,
   deadSelf: false, playersCache: [], boardSaved: false,
+  resumed: false,
   mesh: null, flinchT: 0, deathT: 0, cheeredFor: 0, lastErr: "",
   HP_PER: 200, DMG: [10, 15, 25], BOSS_ANG: -Math.PI / 2, SIZE: 3.3,
 
@@ -3122,12 +3143,14 @@ const Boss = {
     if(sid === "0") pid += "-" + Math.floor(Math.random() * 900 + 100);   // 試玩學生唔好撞身分
     const pref = ref.collection("players").doc(pid);
     let resumeDmg = 0;
+    let resumedJoin = false;
     try{
       const psnap = await pref.get();
       if(psnap.exists){
         const pd = psnap.data();
         if(pd.dead){ this.lastErr = "你已經完成咗呢一場（已陣亡），唔可以再入呢間房 🙏"; return false; }
         resumeDmg = pd.dmg || 0;   // 未死過（例如斷線）：入返嚟繼續，貢獻接返之前嗰份
+        resumedJoin = true;
       } else {
         await pref.set({ cls, sid, dmg: 0, dead: false, joined: FV.serverTimestamp() });
         await db.runTransaction(async tx => {
@@ -3149,7 +3172,7 @@ const Boss = {
     if(this.code) this.leave();
     this.code = code; this.reportRoom = code; this.role = "player";
     this.roomRef = ref; this.playerRef = pref; this.playerId = pid;
-    this.pending = 0; this.myDmg = resumeDmg; this.deadSelf = false; this.cheeredFor = 0; this.state = snap.data();
+    this.pending = 0; this.myDmg = resumeDmg; this.deadSelf = false; this.cheeredFor = 0; this.state = snap.data(); this.resumed = resumedJoin;
     this.subscribe();
     clearInterval(this.flushInt);
     this.flushInt = setInterval(() => { if(this.pending > 0) this.flushNow(); }, 1000);
@@ -3278,6 +3301,16 @@ const Boss = {
     if(this.role === "player" && !this.deadSelf && this.state && this.state.status !== "closed")
       $("bossBar").classList.remove("hidden");
     this.renderBar();
+    if(this.role === "player" && this.resumed){
+      // 方案 A（Nelson 2026-11-29 揀）：重入唔再派新手保護，計時接返房間嗰輪嘅進度
+      S.protDone = true;
+      const pl = $("protLabel"); if(pl) pl.classList.add("hidden");
+      if(typeof soldiers !== "undefined") for(const sd of soldiers) sd.retreat = true;
+      const rs = this.state && this.state.roundStart;
+      const rsMs = rs && rs.toMillis ? rs.toMillis() : (rs && rs.seconds ? rs.seconds * 1000 : 0);
+      if(rsMs){ const el = (Date.now() - rsMs) / 1000; if(el > S.elapsed) S.elapsed = el; }
+      showToast("👋 歡迎返嚟！繼續作戰");
+    }
   },
   async onGameOver(){
     this.flushNow();
@@ -3311,7 +3344,7 @@ const Boss = {
   leave(){
     this.flushNow();
     this.detach();
-    this.reportRoom = ""; this.myDmg = 0; this.pending = 0; this.deadSelf = false;
+    this.reportRoom = ""; this.myDmg = 0; this.pending = 0; this.deadSelf = false; this.resumed = false;
     $("hostScreen").classList.add("hidden");
     const hf = $("hostFinal"); if(hf) hf.classList.add("hidden");
     const hc = $("hostCloseBtn"); if(hc) hc.classList.remove("hidden");
