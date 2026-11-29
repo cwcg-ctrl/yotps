@@ -58,6 +58,16 @@
   </div>
 </div>
 
+<!-- 大佬戰共享血條（入咗房先顯示） -->
+<div id="bossBar" class="hidden fixed top-[118px] sm:top-[74px] left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] pointer-events-none">
+  <div class="bg-slate-900/60 backdrop-blur-md border border-amber-300/40 rounded-2xl px-4 py-2.5 shadow-xl">
+    <div class="flex justify-between items-baseline font-black text-amber-200 text-sm sm:text-base"><span>👑 大佬喪屍 <span id="bossRound" class="text-amber-300/80 text-xs sm:text-sm"></span></span><span id="bossHpText"></span></div>
+    <div class="h-4 bg-white/10 rounded-full mt-1 overflow-hidden"><div id="bossHpFill" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-full transition-all duration-500" style="width:100%"></div></div>
+    <div class="flex justify-between text-[11px] sm:text-xs text-slate-300 mt-1 font-bold"><span id="bossPlayers"></span><span id="bossMine" class="text-amber-200"></span></div>
+  </div>
+</div>
+<div id="bossWin" class="hidden fixed left-1/2 top-[30%] -translate-x-1/2 z-30 bg-amber-500 text-white font-black text-xl sm:text-3xl px-6 py-3 rounded-2xl shadow-2xl popC text-center whitespace-nowrap">🎉 全班合力擊倒大佬！</div>
+
 <!-- 卡彈提示 -->
 <div id="jamBanner" class="hidden fixed left-1/2 top-[188px] sm:top-[16%] -translate-x-1/2 z-30 bg-rose-500 text-white font-black text-lg sm:text-2xl px-5 py-2.5 rounded-2xl shadow-2xl popC">🔫 卡彈！支槍要抖一抖…</div>
 <div id="warnBanner" class="hidden fixed left-1/2 top-[188px] sm:top-[16%] -translate-x-1/2 z-30 bg-amber-500 text-white font-black text-lg sm:text-2xl px-5 py-2.5 rounded-2xl shadow-2xl popC text-center whitespace-nowrap">⚠️ 唔好亂撞！用心諗清楚先好答<div class="text-sm sm:text-base font-bold mt-0.5">偵測到連續亂撞 — 今次卡彈 <span id="warnSec">3</span> 秒</div></div>
@@ -103,9 +113,36 @@
         <input id="sidInput" type="text" inputmode="numeric" placeholder="例如：12" class="mt-1 w-full bg-white/10 border-2 border-white/20 rounded-xl px-3 py-2.5 text-lg font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-300">
       </div>
     </div>
+    <div class="mt-5 bg-amber-400/10 border border-amber-300/30 rounded-2xl p-4 text-left">
+      <div class="font-black text-amber-200">👑 全班大佬戰（連機）</div>
+      <p class="text-xs text-slate-300 mt-1 font-bold">老師開房後，將房號話俾全班知，一齊入房打共同大佬！</p>
+      <div class="flex gap-2 mt-2.5">
+        <input id="roomInput" type="text" inputmode="numeric" maxlength="4" placeholder="4 位房號" class="w-full bg-white/10 border-2 border-white/20 rounded-xl px-3 py-2.5 text-lg font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-300">
+        <button id="joinBtn" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-black px-4 rounded-xl shadow transition">加入打大佬</button>
+      </div>
+      <p id="bossMsg" class="hidden text-xs text-rose-300 mt-2 font-bold"></p>
+      <button id="hostBtn" class="mt-2.5 text-slate-300 underline text-sm font-bold">🖥️ 老師開房（大螢幕用）</button>
+    </div>
     <button id="startBtn" class="mt-6 w-full bg-indigo-500 hover:bg-indigo-600 text-white text-xl font-black py-3.5 rounded-2xl shadow-lg shadow-indigo-500/30 transition">開始守城 ▶</button>
     <button id="guestBtn" class="mt-3 text-slate-300 underline text-sm font-bold">試玩模式（唔使輸入）</button>
     <p class="text-xs text-slate-400 mt-3">答題記錄會傳送俾老師做分析（只記班別學號，唔記姓名）</p>
+  </div>
+</div>
+
+<!-- 老師開房畫面（大螢幕） -->
+<div id="hostScreen" class="hidden fixed inset-0 z-40 px-4 overflow-y-auto pointer-events-none">
+  <div class="pointer-events-auto bg-slate-900/80 backdrop-blur-md border border-amber-300/30 rounded-3xl shadow-2xl max-w-lg w-full p-6 text-center mx-auto mt-6">
+    <div class="text-4xl mb-1">👑</div>
+    <h2 class="text-2xl font-black text-white">全班大佬戰 — 房間號碼</h2>
+    <div id="hostCode" class="text-7xl font-black tracking-[.18em] text-amber-300 my-2">----</div>
+    <p class="text-slate-300 font-bold text-sm">學生喺開始畫面輸入呢個號碼，就可以加入一齊打大佬</p>
+    <div class="mt-4 text-left">
+      <div class="flex justify-between items-baseline font-black text-amber-200 text-sm"><span>👑 大佬喪屍 <span id="hostRound"></span></span><span id="hostHpText">等待學生加入…</span></div>
+      <div class="h-5 bg-white/10 rounded-full mt-1 overflow-hidden"><div id="hostHpFill" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-full transition-all duration-500" style="width:100%"></div></div>
+    </div>
+    <div id="hostPlayers" class="mt-3 text-slate-200 font-bold text-sm">👥 已加入：0 人</div>
+    <ol id="hostTop" class="mt-2 text-left text-sm font-bold text-slate-200 space-y-1"></ol>
+    <button id="hostCloseBtn" class="mt-4 w-full bg-white/10 hover:bg-white/20 text-white text-lg font-black py-3 rounded-2xl shadow transition">完結房間</button>
   </div>
 </div>
 
@@ -2397,6 +2434,7 @@ function pickOption(btn){
     btn.classList.add("optRight");
     $('answerBox').textContent = chosen;
     playerShoot();
+    if(typeof Boss !== "undefined") Boss.onCorrect();   // 大佬戰：答啱同時打共同大佬
     S.lockUntil = now + 300;
     setOptionsEnabled(false);
     setTimeout(()=>{ if(S.playing && !S.over) showQuestion(); }, 300);
@@ -2456,6 +2494,7 @@ function startGame(cls, sid){
   updateEnergyUI();
   spawnProtection();
   showToast("🪖 新手保護期：軍隊會保護你 30 秒！");
+  if(typeof Boss !== "undefined") Boss.onGameStart();   // 大佬戰：入咗房就顯示共享血條
 }
 function gameOver(){
   S.over = true; S.playing = false; sfxOver(); stopBGM(); $('idleBanner').classList.add('hidden'); idleUiKey = "hide";
@@ -2470,8 +2509,10 @@ function gameOver(){
   DataLog.row({ kind:"session", t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
                 session:S.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
                 right:S.right, wrong:S.wrong, acc: tot ? Math.round(S.right / tot * 100) : 0,
-                weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText() });
+                weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText(),
+                room: (typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "", bossDmg: (typeof Boss !== "undefined" && Boss.myDmg) || 0 });
   DataLog.flush();
+  if(typeof Boss !== "undefined") Boss.onGameOver();   // 大佬戰：即刻沖晒未送出嘅傷害 + 收起血條
   $('sendStatus').textContent = (DATA_ENDPOINT || FIREBASE_CONFIG) ? "📤 記錄已傳送俾老師" : "（試玩模式：記錄未傳送，可以下載 CSV）";
   $('panel').classList.add('hidden');
   $('hud').classList.add('hidden');
@@ -2479,6 +2520,7 @@ function gameOver(){
 }
 function backToMenu(){
   // 「回到首頁」= 返去呢隻 game 自己嘅開始畫面，唔係 yotps 主頁（2026-11-23 Nelson 澄清）
+  if(typeof Boss !== "undefined") Boss.leave();   // 大佬戰：離房（取消同步、收起大佬）
   S.playing = false; S.over = false;
   stopBGM();
   for(const z of zombies) scene.remove(z);
@@ -2908,6 +2950,7 @@ function animate(){
     if(p.m.position.y < .08) p.m.position.y = .08;
     if(p.life <= 0){ scene.remove(p.m); particles.splice(i, 1); }
   }
+  if(typeof Boss !== "undefined") Boss.tick(dt, t);   // 大佬戰：大佬喪屍走位／受擊／死亡動畫
   renderer.render(scene, camera);
 }
 
@@ -2939,6 +2982,314 @@ initScene();
 initCameraControls();
 clock = new THREE.Clock();
 animate();
+</script>
+<script>
+"use strict";
+/* ================= 全班大佬戰（連機，2026-11-29 Nelson 要求） =================
+   老師開房出 4 位房號 → 學生入房 → 全班答啱題目一齊扣共同大佬血（Firestore bossRooms 集合即時同步）。
+   學生身分只用班別+學號（同成績記錄一致，唔記姓名）。連線唔到嗰陣單人模式完全唔受影響。 */
+const Boss = {
+  code: null, reportRoom: "", role: null, state: null,
+  db: null, roomRef: null, playerRef: null, playerId: null,
+  unsub: null, unsubPlayers: null,
+  pending: 0, myDmg: 0, flushInt: null, wonTimer: null,
+  mesh: null, flinchT: 0, deathT: 0, cheeredFor: 0, lastErr: "",
+  HP_PER: 200, DMG: [10, 15, 25], BOSS_ANG: -Math.PI / 2, SIZE: 3.3,
+
+  async ensureDb(){
+    if(this.db) return this.db;
+    if(typeof FbLog === "undefined" || !FIREBASE_CONFIG) return null;
+    FbLog.init();
+    for(let i = 0; i < 40 && !FbLog.db; i++) await new Promise(r => setTimeout(r, 250));
+    if(FbLog.db) this.db = FbLog.db;
+    return this.db;
+  },
+  msg(t){
+    const el = $("bossMsg");
+    if(!el) return;
+    el.textContent = t || ""; el.classList.toggle("hidden", !t);
+  },
+  async createRoom(){
+    const db = await this.ensureDb();
+    if(!db){ this.lastErr = "連線唔到 Firebase，請檢查網絡再試"; return false; }
+    const FV = firebase.firestore.FieldValue;
+    for(let tries = 0; tries < 12; tries++){
+      const code = String(1000 + Math.floor(Math.random() * 9000));
+      const ref = db.collection("bossRooms").doc(code);
+      try{
+        const snap = await ref.get();
+        if(snap.exists) continue;
+        await ref.set({ code, status: "waiting", round: 1, players: 0, hp: 0, maxHp: 0,
+                        created: FV.serverTimestamp(), roundStart: null, wonAt: null });
+        this.code = code; this.reportRoom = code; this.role = "host";
+        this.roomRef = ref; this.state = null; this.cheeredFor = 0;
+        this.subscribe(); this.subscribePlayers();
+        $("hostCode").textContent = code;
+        return true;
+      }catch(e){ this.lastErr = "開房失敗，請再試"; return false; }
+    }
+    this.lastErr = "開房失敗（房號撞咗太多次），請再試";
+    return false;
+  },
+  async join(code, cls, sid){
+    const db = await this.ensureDb();
+    if(!db){ this.lastErr = "連線唔到 Firebase，請檢查網絡再試"; return false; }
+    const FV = firebase.firestore.FieldValue;
+    const ref = db.collection("bossRooms").doc(code);
+    let snap;
+    try{ snap = await ref.get(); }catch(e){ this.lastErr = "連線失敗，請再試"; return false; }
+    if(!snap.exists){ this.lastErr = "搵唔到呢個房號，請問清楚老師 🙏"; return false; }
+    if(snap.data().status === "closed"){ this.lastErr = "呢間房已經完結，請老師開新房"; return false; }
+    const clean = s => String(s).replace(/[^0-9A-Za-z一-龥]/g, "").slice(0, 12) || "x";
+    let pid = clean(cls) + "-" + clean(sid);
+    if(sid === "0") pid += "-" + Math.floor(Math.random() * 900 + 100);   // 試玩學生唔好撞身分
+    const pref = ref.collection("players").doc(pid);
+    try{
+      const psnap = await pref.get();
+      if(!psnap.exists){
+        await pref.set({ cls, sid, dmg: 0, joined: FV.serverTimestamp() });
+        await db.runTransaction(async tx => {
+          const rs = await tx.get(ref);
+          if(!rs.exists) throw new Error("noroom");
+          const d = rs.data();
+          if(d.status === "closed") throw new Error("closed");
+          const upd = { players: (d.players || 0) + 1,
+                        maxHp: (d.maxHp || 0) + this.HP_PER,
+                        hp: (d.hp || 0) + this.HP_PER };
+          if(d.status === "waiting"){ upd.status = "active"; upd.roundStart = FV.serverTimestamp(); }
+          tx.update(ref, upd);
+        });
+      }
+    }catch(e){
+      if(e && e.message === "closed"){ this.lastErr = "呢間房已經完結，請老師開新房"; return false; }
+      this.lastErr = "加入失敗，請再試"; return false;
+    }
+    if(this.code) this.leave();
+    this.code = code; this.reportRoom = code; this.role = "player";
+    this.roomRef = ref; this.playerRef = pref; this.playerId = pid;
+    this.pending = 0; this.myDmg = 0; this.cheeredFor = 0; this.state = snap.data();
+    this.subscribe();
+    clearInterval(this.flushInt);
+    this.flushInt = setInterval(() => { if(this.pending > 0) this.flushNow(); }, 1000);
+    return true;
+  },
+  subscribe(){
+    if(this.unsub) this.unsub();
+    this.unsub = this.roomRef.onSnapshot(snap => {
+      if(!snap.exists) return;
+      this.state = snap.data();
+      this.renderBar();
+      const d = this.state;
+      if(d.status === "closed"){
+        if(this.role === "player"){ showToast("老師已完結大佬戰房間"); this.detach(); }
+        return;
+      }
+      if(d.status === "won"){
+        if(this.cheeredFor !== d.round){
+          this.cheeredFor = d.round;
+          const w = $("bossWin");
+          if(w){ w.classList.remove("hidden"); setTimeout(() => w.classList.add("hidden"), 3600); }
+        }
+        const wonMs = d.wonAt && d.wonAt.toMillis ? d.wonAt.toMillis() : 0;
+        if(wonMs && Date.now() - wonMs > 9000) this.nextRound();
+        else if(!this.wonTimer){
+          // 快照只會喺數據變嗰陣先觸發，唔可以齋靠下一次快照嚟數 9 秒 — 要自己計時
+          this.wonTimer = setTimeout(() => {
+            this.wonTimer = null;
+            if(this.state && this.state.status === "won") this.nextRound();
+          }, 9500);
+        }
+      }
+      if(d.status === "active" && this.wonTimer){ clearTimeout(this.wonTimer); this.wonTimer = null; }
+      if(d.status === "active" && (d.hp || 0) <= 0 && (d.maxHp || 0) > 0) this.tryWin();
+    }, () => { /* 同步出錯唔好打擾玩緊嘅學生，單人部分照常 */ });
+  },
+  subscribePlayers(){
+    if(this.unsubPlayers) this.unsubPlayers();
+    this.unsubPlayers = this.roomRef.collection("players").orderBy("dmg", "desc").limit(8)
+      .onSnapshot(qs => {
+        const items = [];
+        qs.forEach(p => { const d = p.data(); items.push("<li>🏅 " + d.cls + " 班 " + d.sid + " 號 — 傷害 " + (d.dmg || 0) + "</li>"); });
+        const el = $("hostTop");
+        if(el) el.innerHTML = items.length ? "<li class='text-amber-200'>全班貢獻榜</li>" + items.join("") : "";
+      }, () => {});
+  },
+  async tryWin(){
+    if(!this.roomRef) return;
+    const FV = firebase.firestore.FieldValue;
+    try{
+      await this.db.runTransaction(async tx => {
+        const rs = await tx.get(this.roomRef);
+        if(!rs.exists) return;
+        const d = rs.data();
+        if(d.status === "active" && (d.hp || 0) <= 0)
+          tx.update(this.roomRef, { status: "won", wonAt: FV.serverTimestamp() });
+      });
+    }catch(e){}
+  },
+  async nextRound(){
+    if(!this.roomRef) return;
+    try{
+      await this.db.runTransaction(async tx => {
+        const rs = await tx.get(this.roomRef);
+        if(!rs.exists) return;
+        const d = rs.data();
+        if(d.status !== "won") return;
+        const nr = (d.round || 1) + 1;
+        const mx = Math.round(this.HP_PER * Math.max(1, d.players || 1) * Math.pow(1.5, nr - 1));
+        tx.update(this.roomRef, { round: nr, maxHp: mx, hp: mx, status: "active",
+                    roundStart: firebase.firestore.FieldValue.serverTimestamp(), wonAt: null });
+      });
+    }catch(e){}
+  },
+  onCorrect(){
+    if(this.role !== "player" || !this.state || this.state.status !== "active") return;
+    if(!S.playing || S.over) return;
+    const dmg = this.DMG[Math.min(2, Math.max(0, (S.weapon || 1) - 1))];
+    this.pending += dmg; this.myDmg += dmg;
+    this.flinchT = .22;
+    if(this.mesh && this.mesh.visible){
+      const p = this.mesh.position.clone(); p.y = 4.6;
+      burst(p, 0xffd43b); burst(p, 0xff8fa3);
+    }
+    this.renderBar();
+  },
+  async flushNow(){
+    if(!this.roomRef || !this.playerRef) { this.pending = 0; return; }
+    const dmg = this.pending; if(!dmg) return;
+    this.pending = 0;
+    try{
+      const iv = firebase.firestore.FieldValue.increment;
+      await Promise.all([ this.roomRef.update({ hp: iv(-dmg) }),
+                          this.playerRef.update({ dmg: iv(dmg) }) ]);
+    }catch(e){ this.pending += dmg; }
+  },
+  renderBar(){
+    const d = this.state; if(!d) return;
+    const hp = Math.max(0, d.hp || 0), mx = Math.max(1, d.maxHp || 1);
+    const pct = Math.max(0, Math.min(100, hp / mx * 100));
+    if(this.role === "player"){
+      $("bossHpFill").style.width = pct + "%";
+      $("bossHpText").textContent = hp + " / " + (d.maxHp || 0);
+      $("bossRound").textContent = "・第 " + (d.round || 1) + " 隻";
+      $("bossPlayers").textContent = "👥 全班 " + (d.players || 0) + " 人一齊打";
+      $("bossMine").textContent = "我嘅貢獻：" + this.myDmg;
+    } else if(this.role === "host"){
+      $("hostHpFill").style.width = pct + "%";
+      $("hostHpText").textContent = d.status === "waiting" ? "等待學生加入…" :
+        (d.status === "won" ? "🎉 已擊倒！下一隻準備中…" : hp + " / " + (d.maxHp || 0));
+      $("hostRound").textContent = "・第 " + (d.round || 1) + " 隻";
+      $("hostPlayers").textContent = "👥 已加入：" + (d.players || 0) + " 人";
+    }
+  },
+  onGameStart(){
+    if(!this.code){ this.reportRoom = ""; this.myDmg = 0; return; }
+    this.myDmg = 0;
+    if(this.role === "player" && this.state && this.state.status !== "closed")
+      $("bossBar").classList.remove("hidden");
+    this.renderBar();
+  },
+  onGameOver(){
+    this.flushNow();
+    $("bossBar").classList.add("hidden");
+  },
+  detach(){   // 房完結：收起同步同大佬，但唔打斷學生嗰局
+    if(this.unsub) this.unsub();
+    if(this.unsubPlayers) this.unsubPlayers();
+    this.unsub = this.unsubPlayers = null;
+    clearInterval(this.flushInt);
+    if(this.wonTimer){ clearTimeout(this.wonTimer); this.wonTimer = null; }
+    this.hideMesh();
+    $("bossBar").classList.add("hidden");
+    this.code = null; this.role = null; this.state = null;
+    this.roomRef = null; this.playerRef = null;
+  },
+  leave(){
+    this.flushNow();
+    this.detach();
+    this.reportRoom = ""; this.myDmg = 0; this.pending = 0;
+    $("hostScreen").classList.add("hidden");
+  },
+  async closeRoom(){
+    if(this.roomRef){
+      try{ await this.roomRef.update({ status: "closed" }); }catch(e){}
+    }
+    this.leave();
+    $("startScreen").classList.remove("hidden");
+  },
+  buildBossMesh(){
+    const g = buildZombieMesh();
+    const gold = mat(0xffc93c, { emissive: 0x8a5a00, emissiveIntensity: .55, roughness: .35, metalness: .6 });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.47, .52, .3, 18), gold);
+    band.position.set(0, 2.38, 0); band.castShadow = true; g.add(band);
+    for(let i = 0; i < 5; i++){
+      const a = i / 5 * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(.11, .34, 8), gold);
+      spike.position.set(Math.cos(a) * .42, 2.68, Math.sin(a) * .42); spike.castShadow = true; g.add(spike);
+    }
+    g.scale.setScalar(this.SIZE);
+    return g;
+  },
+  ensureMesh(){
+    if(!this.mesh){ this.mesh = this.buildBossMesh(); scene.add(this.mesh); }
+    return this.mesh;
+  },
+  hideMesh(){ if(this.mesh) this.mesh.visible = false; },
+  tick(dt, t){
+    if(!this.code || !this.state || typeof scene === "undefined" || !scene){ this.hideMesh(); return; }
+    const d = this.state;
+    if(d.status === "won"){
+      if(this.mesh && this.mesh.visible){
+        this.deathT += dt;
+        const k = Math.max(.05, 1 - this.deathT / .8);
+        this.mesh.scale.set(this.SIZE, this.SIZE * k, this.SIZE);
+        if(this.deathT > 1) this.hideMesh();
+      }
+      return;
+    }
+    if(d.status !== "active"){ this.hideMesh(); return; }
+    this.deathT = 0;
+    const m = this.ensureMesh();
+    m.visible = true;
+    const startMs = d.roundStart && d.roundStart.toMillis ? d.roundStart.toMillis() : Date.now();
+    const el = Math.max(0, (Date.now() - startMs) / 1000);
+    const CYCLE = 170, APP = 145, ph = el % CYCLE;
+    const rad = ph < APP ? 24 - (24 - 8.5) * (ph / APP) : 8.5;
+    const bobY = ph < APP ? Math.abs(Math.sin(t * 4.2)) * .14 : Math.abs(Math.sin(t * 9)) * .35;
+    m.position.set(Math.cos(this.BOSS_ANG) * rad, bobY, Math.sin(this.BOSS_ANG) * rad);
+    m.rotation.y = Math.atan2(-m.position.x, -m.position.z);
+    m.rotation.z = Math.sin(t * 2.1) * .03;
+    let sx = this.SIZE;
+    if(this.flinchT > 0){ this.flinchT -= dt; sx = this.SIZE * (1 + .07 * Math.max(0, this.flinchT) / .22); }
+    m.scale.set(sx, this.SIZE, sx);
+  }
+};
+
+$("joinBtn").addEventListener("click", async () => {
+  const cls = $("clsInput").value.trim(), sid = $("sidInput").value.trim();
+  if(!cls || !sid){ Boss.msg("請先輸入班別同學號，再加入大佬戰 🙏"); return; }
+  const code = $("roomInput").value.trim();
+  if(!/^\d{4}$/.test(code)){ Boss.msg("請輸入老師俾嘅 4 位房號"); return; }
+  const btn = $("joinBtn");
+  btn.disabled = true; btn.textContent = "連接中…"; Boss.msg("");
+  const okJoin = await Boss.join(code, cls, sid);
+  btn.disabled = false; btn.textContent = "加入打大佬";
+  if(okJoin) startGame(cls, sid);
+  else Boss.msg(Boss.lastErr || "加入唔到，請再試");
+});
+$("hostBtn").addEventListener("click", async () => {
+  const btn = $("hostBtn");
+  btn.disabled = true; btn.textContent = "開房中…"; Boss.msg("");
+  const okRoom = await Boss.createRoom();
+  btn.disabled = false; btn.textContent = "🖥️ 老師開房（大螢幕用）";
+  if(okRoom){
+    $("startScreen").classList.add("hidden");
+    $("hostScreen").classList.remove("hidden");
+    setAutoRotate(true);
+    Boss.renderBar();
+  } else Boss.msg(Boss.lastErr || "開房唔到，請再試");
+});
+$("hostCloseBtn").addEventListener("click", () => Boss.closeRoom());
 </script>
 </body>
 </html>
