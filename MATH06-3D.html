@@ -2537,7 +2537,8 @@ function gameOver(){
                 session:DataLog.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
                 right:S.right, wrong:S.wrong, acc: tot ? Math.round(S.right / tot * 100) : 0,
                 weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText(),
-                room: (typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "", bossDmg: (typeof Boss !== "undefined" && Boss.myDmg) || 0 });
+                room: (typeof Boss !== "undefined" && (Boss.code || Boss.reportRoom)) || "", bossDmg: (typeof Boss !== "undefined" && Boss.myDmg) || 0,
+                mode: DataLog.cls === "試玩" ? "guest" : (((typeof Boss !== "undefined") && (Boss.code || Boss.reportRoom)) ? "boss" : "solo") });
   DataLog.flush();
   histSave({ t:new Date().toISOString(), right:S.right, wrong:S.wrong,
              acc: tot ? Math.round(S.right / tot * 100) : 0, kills:S.playerKills,

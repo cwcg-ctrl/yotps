@@ -1348,6 +1348,7 @@
                     const total = st.right + st.wrong;
                     FbLog.row({
                         kind: 'session', game: GAME_ID, cls: p.cls || '', sid: p.sid, session: this.session,
+                        mode: (typeof state !== 'undefined' && state.mode) || '', len: (typeof state !== 'undefined' && state.gameLength) || '',
                         seconds, right: st.right, wrong: st.wrong,
                         acc: total ? Math.round(st.right / total * 100) : 0,
                         win: !!(winner && winner.id === p.id),

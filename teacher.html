@@ -72,6 +72,10 @@
     <select id="clsFilter" class="bg-white dark:bg-slate-800 rounded-xl shadow px-3 py-2 font-bold">
       <option value="">全部班別</option>
     </select>
+    <label class="font-bold text-slate-500 dark:text-slate-400 text-sm">模式</label>
+    <select id="modeFilter" class="bg-white dark:bg-slate-800 rounded-xl shadow px-3 py-2 font-bold">
+      <option value="">全部模式</option>
+    </select>
     <label class="font-bold text-slate-500 dark:text-slate-400 text-sm">排序</label>
     <select id="sortSel" class="bg-white dark:bg-slate-800 rounded-xl shadow px-3 py-2 font-bold">
       <option value="recent">最新活動</option>
@@ -131,6 +135,23 @@ const FIREBASE_CONFIG = {   // 全遊戲共用同一個項目（cwc-leaning-web�
 };
 const GAME_NAMES = { "zombie-math-3d": "🧟 逃出喪屍城 3D", "science60-flight": "🧪 香港科學探索城" };   // 新遊戲唔使加都得，會直接顯示佢嘅 GAME_ID
 const gameLabel = id => GAME_NAMES[id] || ("🎮 " + (id || "未命名遊戲"));
+function modeOf(s){   // 模式標籤：新記錄有 mode 欄位；舊記錄用房號／同場人數推斷
+  if(!s.session) return "";
+  const r = s.session;
+  if(s.game === "zombie-math-3d"){
+    const m = r.mode || (r.room ? "boss" : (r.cls === "試玩" ? "guest" : "solo"));
+    if(m === "boss") return "👑 大佬戰" + (r.room ? "（房 " + r.room + "）" : "");
+    if(m === "guest") return "👀 試玩";
+    return "🧍 單人";
+  }
+  if(s.game === "science60-flight"){
+    let base = r.mode === "pvp" ? "👥 雙人" : r.mode === "ai" ? "🤖 對 AI" : ((s.peers || 1) >= 2 ? "👥 雙人" : "🤖 對 AI");
+    if(r.len === "short") base += "・⚡短局";
+    else if(r.len === "full") base += "・全圖";
+    return base;
+  }
+  return r.mode ? String(r.mode) : "";
+}
 
 const $ = id => document.getElementById(id);
 let db = null, allRows = [], unsub = null;
@@ -193,6 +214,7 @@ if(!FIREBASE_CONFIG){
   applyTheme(document.documentElement.classList.contains("dark"), true);
   $("gameFilter").addEventListener("change", render);
   $("clsFilter").addEventListener("change", render);
+  $("modeFilter").addEventListener("change", render);
   $("sortSel").addEventListener("change", render);
   $("dateFilter").addEventListener("change", render);
   $("todayBtn").addEventListener("click", ()=>{ $("dateFilter").value = dateKey(Date.now()); render(); });
@@ -308,6 +330,9 @@ function buildFilters(){
   const sel = $("clsFilter"), cur = sel.value;
   const classes = [...new Set(allRows.map(r => r.cls).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">全部班別</option>' + classes.map(c => `<option ${c===cur?"selected":""}>${c}</option>`).join("");
+  const msel = $("modeFilter"), mcur = msel.value;
+  const modes = [...new Set(sessions().map(s => modeOf(s)).filter(Boolean))].sort();
+  msel.innerHTML = '<option value="">全部模式</option>' + modes.map(m => `<option ${m===mcur?"selected":""}>${m}</option>`).join("");
 }
 function sessions(){
   const map = new Map();
@@ -322,6 +347,9 @@ function sessions(){
   }
   const arr = [...map.values()];
   for(const s of arr) s.answers.sort((a,b)=> (a.qn||0) - (b.qn||0));
+  const bySession = {};   // 同一場有幾多位真人學生（舊科學城記錄靠呢個分對 AI／雙人）
+  for(const s of arr){ if(s.session){ const k = s.game + "|" + (s.session.session || ""); bySession[k] = (bySession[k] || 0) + 1; } }
+  for(const s of arr) s.peers = s.session ? (bySession[s.game + "|" + (s.session.session || "")] || 1) : 0;
   return arr.sort((a,b)=> b.last - a.last);
 }
 function fmtClock(ts){
@@ -331,8 +359,8 @@ function fmtClock(ts){
 }
 function render(flash){
   syncDateBtns();
-  const f = $("clsFilter").value, gf = $("gameFilter").value, df = $("dateFilter").value;
-  const list = sessions().filter(s => (!f || s.cls === f) && (!gf || s.game === gf) && (!df || dateKey(s.last) === df));
+  const f = $("clsFilter").value, gf = $("gameFilter").value, df = $("dateFilter").value, mf = $("modeFilter").value;
+  const list = sessions().filter(s => (!f || s.cls === f) && (!gf || s.game === gf) && (!df || dateKey(s.last) === df) && (!mf || modeOf(s) === mf));
   const accOf = s => s.answers.length ? Math.round(s.answers.filter(a => a.ok).length / s.answers.length * 100) : 0;
   // 成績排序規則：未完成（冇 session 成績）一律排最後，唔好用正確率扮成績撈亂；
   // 揀咗「全部遊戲」嗰陣各遊戲計分唔同（擊殺／分數冇得直接比），改用正確率統一比較；單一遊戲就用返嗰隻遊戲嘅成績
@@ -441,6 +469,7 @@ function render(flash){
       <button class="cardHead w-full flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50" data-k="${s.key.replace(/"/g, "&quot;")}">
         <span class="font-black text-lg">${s.cls} 班 ${s.sid} 號</span>
         <span class="bg-indigo-100 text-indigo-600 dark:bg-indigo-900/60 dark:text-indigo-300 px-2.5 py-1 rounded-full text-xs font-black">${gameLabel(s.game)}</span>
+        ${modeOf(s) ? `<span class="bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300 px-2.5 py-1 rounded-full text-xs font-black">${modeOf(s)}</span>` : ""}
         ${status}
         ${s.session && s.session.analysis ? `<span class="bg-violet-100 text-violet-600 dark:bg-violet-900/50 dark:text-violet-300 px-2.5 py-1 rounded-full text-xs font-black">📊 ${s.session.analysis}</span>` : ""}
         <span class="text-sm font-bold text-slate-500 dark:text-slate-400">答咗 ${n} 題・啱 ${r}・正確率 ${acc}%</span>
@@ -481,11 +510,11 @@ async function deleteSession(key){
   catch(e){ alert("剷除失敗：" + e.message + "\n（如果係權限問題，請跟《設定Firebase_步驟.md》更新 Firestore 規則，容許登入後刪除。）"); }
 }
 async function deleteFiltered(){
-  const f = $("clsFilter").value, gf = $("gameFilter").value, df = $("dateFilter").value;
-  const list = sessions().filter(s => (!f || s.cls === f) && (!gf || s.game === gf) && (!df || dateKey(s.last) === df));
+  const f = $("clsFilter").value, gf = $("gameFilter").value, df = $("dateFilter").value, mf = $("modeFilter").value;
+  const list = sessions().filter(s => (!f || s.cls === f) && (!gf || s.game === gf) && (!df || dateKey(s.last) === df) && (!mf || modeOf(s) === mf));
   const ids = list.flatMap(s => s.ids);
   if(!ids.length){ alert("而家篩選條件之下冇數據可以剷除。"); return; }
-  const scope = (gf ? gameLabel(gf) : "全部遊戲") + "・" + (f ? f + " 班" : "全部班別") + "・" + (df ? df : "全部日期");
+  const scope = (gf ? gameLabel(gf) : "全部遊戲") + "・" + (f ? f + " 班" : "全部班別") + "・" + (mf ? mf : "全部模式") + "・" + (df ? df : "全部日期");
   if(!confirm(`⚠️ 確定要剷除【${scope}】嘅全部記錄？\n共 ${list.length} 場、${ids.length} 行，刪咗冇得復原。`)) return;
   if(!confirm("再確認一次：真係剷除呢批？")) return;
   try{ await deleteDocs(ids); }
@@ -493,8 +522,8 @@ async function deleteFiltered(){
 }
 function exportCSV(){
   // 同「剷除已篩選」一樣：淨係匯出而家介面篩緊嗰啲（遊戲 + 班別 + 日期），檔名標明返揀咗啲乜
-  const f = $("clsFilter").value, gf = $("gameFilter").value, df = $("dateFilter").value;
-  const list = sessions().filter(s => (!f || s.cls === f) && (!gf || s.game === gf) && (!df || dateKey(s.last) === df));
+  const f = $("clsFilter").value, gf = $("gameFilter").value, df = $("dateFilter").value, mf = $("modeFilter").value;
+  const list = sessions().filter(s => (!f || s.cls === f) && (!gf || s.game === gf) && (!df || dateKey(s.last) === df) && (!mf || modeOf(s) === mf));
   const keys = new Set(list.map(s => s.key));
   const rows = allRows.filter(r => r.kind === "answer" &&
     keys.has((r.game || "") + "|" + (r.session || "") + "|" + (r.cls || "") + "|" + (r.sid || "")));
