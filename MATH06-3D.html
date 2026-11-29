@@ -264,7 +264,8 @@ const FbLog = {
 const DataLog = {
   queue: [], local: [], sid: "", cls: "", sessionId: Date.now().toString(36),
   start(cls, sid){ this.cls = cls; this.sid = sid; },
-  row(r){ if(!r.game) r.game = GAME_ID; this.local.push(r); this.queue.push(r); FbLog.row(r); if(this.queue.length >= 15) this.flush(); },
+  row(r){ if(!r.game) r.game = GAME_ID; this.local.push(r); this.queue.push(r); FbLog.row(r); this._acNote(r); if(this.queue.length >= 15) this.flush(); },
+  _acNote(r){ if(r && r.kind === "answer"){ this._ac = (this._ac || 0) + 1; if(this._ac % 10 === 0 && typeof snapSession === "function"){ setTimeout(() => { try{ snapSession(); }catch(e){} }, 50); } } },
   payload(){ return JSON.stringify({ rows: this.queue }); },
   flush(){
     FbLog.flush();
@@ -2539,7 +2540,7 @@ function startGame(cls, sid){
 function buildSessionRow(finished){
   const tot = S.right + S.wrong;
   const ad = analysisData();
-  return { kind:"session", t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
+  return { kind:"session", game:GAME_ID, t:new Date().toISOString(), cls:DataLog.cls, sid:DataLog.sid,
            session:DataLog.sessionId, seconds:Math.round(S.elapsed), kills:S.kills,
            right:S.right, wrong:S.wrong, acc: tot ? Math.round(S.right / tot * 100) : 0,
            weakOp: ad.worstOp, weakTable: ad.weakTable, analysis: analysisText(),

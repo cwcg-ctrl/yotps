@@ -1325,6 +1325,7 @@
                     qn: st.qn, q: qObj.q, chosen, ans: correctText, ok: isCorrect,
                     ms: state.quizOpenAt ? Date.now() - state.quizOpenAt : 0, cat, t: Date.now()
                 });
+                if (player.logged) { this._ac = (this._ac || 0) + 1; if (this._ac % 10 === 0) { try { this.snapshot(); } catch (e) {} } }
             },
             catShort(c) { return (CATEGORIES[c] && CATEGORIES[c].name || c).replace(/^\S+\s*/, ''); },
             analysisOf(player) {
