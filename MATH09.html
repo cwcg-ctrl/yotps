@@ -115,7 +115,6 @@ details.adv[open ] summary:before{content:"▾ "}
 .bigBtn{display:block;width:100%;margin-top:13px;background:linear-gradient(180deg,#35b866,#1f8a47);color:#fff;font-size:19px;font-weight:900;letter-spacing:1px;border-radius:14px;padding:13px 0;box-shadow:0 5px 0 rgba(0,0,0,.4);transition:transform .06s,box-shadow .06s,filter .1s}
 .bigBtn:hover{filter:brightness(1.1)}
 .bigBtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
-#sendStatus{text-align:center;font-size:13px;color:#9fb2ff;margin-top:10px;font-weight:700}
 #muteBtn{position:fixed;top:104px;right:12px;z-index:45;background:linear-gradient(180deg,rgba(23,32,72,.88),rgba(11,16,38,.88));border:2px solid rgba(255,255,255,.28);color:#fff;border-radius:13px;font-size:17px;padding:6px 11px;box-shadow:0 6px 16px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
 @media (max-width:560px){
 .scoreCard{min-width:84px;padding:5px 8px}.scoreCard .sc{font-size:22px}#timerNum{font-size:22px}#timerNum:before{font-size:15px}
@@ -242,7 +241,6 @@ details.adv[open ] summary:before{content:"▾ "}
     <div class="sub" id="ovScoreLine"></div>
     <div class="statGrid" id="ovStats"></div>
     <div id="ovAnalysis"></div>
-    <div id="sendStatus"></div>
     <button class="bigBtn" id="againBtn">🔁 再玩一次</button>
     <button class="bigBtn" id="menuBtn" style="background:linear-gradient(180deg,#2c5fb8,#1d4390)">🏠 返主頁</button>
   </div>
@@ -463,37 +461,7 @@ function tipFor(mistakes) {
   return OP_TIPS[ad.worstOp] || "";
 }
 
-/* ================= 老師後台（Firestore REST，零 CDN） ================= */
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCQJvRB7aqvyU2n9LmM9uqF2sPeSdkDdDk",
-  authDomain: "cwc-leaning-web.firebaseapp.com",
-  projectId: "cwc-leaning-web",
-  storageBucket: "cwc-leaning-web.firebasestorage.app",
-  messagingSenderId: "173279937029",
-  appId: "1:173279937029:web:1d9ca43409a878b78ed26c",
-  measurementId: "G-NCPHZY8NYK"
-};
-const GAME_ID = "block-math-battle";
-function fsVal(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === "string") return { stringValue: v };
-  if (typeof v === "boolean") return { booleanValue: v };
-  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  return { stringValue: String(v) };
-}
-const FbRest = {
-  lastStatus: "idle",
-  send(row) {
-    const fields = {};
-    Object.keys(row).forEach(k => { fields[k] = fsVal(row[k]); });
-    fields.cts = { timestampValue: new Date().toISOString() };
-    const url = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_CONFIG.projectId + "/databases/(default)/documents/rows?key=" + FIREBASE_CONFIG.apiKey;
-    this.lastStatus = "sending";
-    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields }) })
-      .then(r => { this.lastStatus = r.ok ? "ok" : "http" + r.status; return this.lastStatus; })
-      .catch(e => { this.lastStatus = "error"; return this.lastStatus; });
-  }
-};
+/* 老師後台已按 Nelson 指示移除（2026-12-07）：呢隻 game 唔寫任何後台，弱項分析只喺結算畫面本機顯示。 */
 
 /* ================= 3D 場景（Three.js，簡單盒仔保流暢） ================= */
 let renderer, scene, camera, charL, charR, wok, confettis = [], tweens = [], clockT = 0;
@@ -883,26 +851,7 @@ function gameOver() {
     }
   });
   $("ovAnalysis").innerHTML = anHtml;
-  // 寫入老師後台（跟喪屍城 session row pattern；Nelson 2026-12-07 取消班別/學號輸入，cls/sid 留空值保持後台相容，mode 只剩 ai/pvp）
-  const cls = "";
-  const sid = 0;
-  const st1 = S.stats[1], tot1 = st1.right + st1.wrong, ad1 = analysisData(st1.mistakes);
-  const row = {
-    kind: "session", game: GAME_ID, t: new Date().toISOString(),
-    cls, sid, session: S.sessionId,
-    seconds: Math.round((Date.now() - S.startedAt) / 1000),
-    right: st1.right, wrong: st1.wrong, acc: tot1 ? Math.round(st1.right / tot1 * 100) : 0,
-    score: s1, p2Score: s2,
-    weakOp: ad1.worstOp, weakTable: ad1.weakTable, analysis: analysisText(st1.mistakes),
-    mode: ui.mode === "ai" ? "ai" : "pvp",
-    preset: ui.preset, finished: true
-  };
-  window.__lastRow = row;
-  $("sendStatus").textContent = "📤 傳送緊成績俾老師…";
-  FbRest.send(row).then(st => {
-    window.__sendResult = st;
-    $("sendStatus").textContent = st === "ok" ? "📤 記錄已傳送俾老師" : "⚠️ 傳送唔到（可能冇網絡），成績只留喺呢部機";
-  });
+  // 後台已移除：唔再建立 session row、唔再傳送任何資料（Nelson 2026-12-07）
   setTimeout(() => { $("overScreen").classList.remove("hidden"); $("padZone").classList.add("hidden"); }, 600);
 }
 
@@ -960,7 +909,7 @@ setFighters(CHARS[0], CHARS[3]);
 initUI();
 
 /* 測試介面（俾自動化 E2E 用） */
-window.BMB = { S, ui, CHARS, genQuestion, readConfig, applyPreset, PRESET_DESC, updatePresetDesc, startGame, submitAnswer, pressKey, gameOver, analysisData, analysisText, FbRest, setMode(m) { (m === "pvp" ? $("modePvp") : $("modeAi")).click(); },
+window.BMB = { S, ui, CHARS, genQuestion, readConfig, applyPreset, PRESET_DESC, updatePresetDesc, startGame, submitAnswer, pressKey, gameOver, analysisData, analysisText, setMode(m) { (m === "pvp" ? $("modePvp") : $("modeAi")).click(); },
   audio: { ensureAudio, beep, noiseBurst, sfxClick, sfxCorrect, sfxWrong, sfxWok, sfxPop, sfxCount, sfxOver, __testSetAudioContext, state: () => (AC ? AC.state : "none"), isMuted: () => muted },
   fx: { confettiCount: () => confettis.length, wokY: () => (wok ? wok.position.y : null), wokVisible: () => (wok ? wok.visible : false) } };
 </script>

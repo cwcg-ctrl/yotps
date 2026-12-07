@@ -133,7 +133,7 @@ const FIREBASE_CONFIG = {   // 全遊戲共用同一個項目（cwc-leaning-web�
   appId: "1:173279937029:web:1d9ca43409a878b78ed26c",
   measurementId: "G-NCPHZY8NYK"
 };
-const GAME_NAMES = { "zombie-math-3d": "🧟 逃出喪屍城 3D", "science60-flight": "🧪 香港科學探索城", "block-math-battle": "🍳 方塊數學大作戰" };   // 新遊戲唔使加都得，會直接顯示佢嘅 GAME_ID
+const GAME_NAMES = { "zombie-math-3d": "🧟 逃出喪屍城 3D", "science60-flight": "🧪 香港科學探索城" };   // 新遊戲唔使加都得，會直接顯示佢嘅 GAME_ID
 const gameLabel = id => GAME_NAMES[id] || ("🎮 " + (id || "未命名遊戲"));
 function modeOf(s){   // 模式標籤：新記錄有 mode 欄位；舊記錄用房號／同場人數推斷
   if(!s.session) return "";
