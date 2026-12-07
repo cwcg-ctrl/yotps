@@ -289,6 +289,7 @@ function ensureAudio() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       AC = new Ctx();
+      AC.__bmbId = ++__ctxSeq;
       masterGain = AC.createGain();
       masterGain.gain.value = .9;
       masterGain.connect(AC.destination);
@@ -311,6 +312,44 @@ function withAudio(fn) {
   } catch (e) { run(); }
   setTimeout(() => { if (ctx.state === "running") run(); }, 200);
 }
+/* 2026-12-07 二次修復（移植喪屍城 2026-11 實戰修復）：Nelson iPhone 實機仍然冇聲 —
+   iOS 會將 AudioContext 卡死：state 唔係 running 又 resume 唔返，甚至扮 running 但
+   currentTime 唔再行，齋 resume 救唔到（headless Chrome 唔會卡，所以之前測試捉唔到）。
+   看門狗每 0.5 秒檢查 currentTime 有冇行：冇行先試 resume，連續 3 次都唔行就成個
+   context 換新重建（master gain 跟住重建，所有音效都經 masterGain，自動恢復）。 */
+let __ctxSeq = 0;
+const ACWatch = { lastT: -1, stuck: 0, rebuilds: 0 };
+function rebuildAudioContext() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    const old = AC;
+    AC = new Ctx();
+    AC.__bmbId = ++__ctxSeq;
+    masterGain = AC.createGain();
+    masterGain.gain.value = .9;
+    masterGain.connect(AC.destination);
+    if (AC.resume) { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (old && old !== AC && old.close) old.close().catch(() => {});
+    ACWatch.stuck = 0; ACWatch.lastT = AC.currentTime; ACWatch.rebuilds++;
+    return AC;
+  } catch (e) { return null; }
+}
+/* 切去其他 App／視窗再返嚟，iOS 會自動暫停 context — 一返嚟即刻 resume */
+function resumeAudio() {
+  try { if (AC && AC.state !== "running") { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeAudio(); });
+window.addEventListener("focus", resumeAudio);
+window.addEventListener("pageshow", resumeAudio);
+setInterval(() => {
+  if (!AC || AC.__bmbTest || document.hidden) { ACWatch.stuck = 0; if (AC) ACWatch.lastT = AC.currentTime; return; }
+  const t = AC.currentTime;
+  if (AC.state === "running" && t > ACWatch.lastT + .001) ACWatch.stuck = 0; else ACWatch.stuck++;
+  ACWatch.lastT = t;
+  if (ACWatch.stuck >= 3) rebuildAudioContext();
+  else if (AC.state !== "running") resumeAudio();
+}, 500);
 function beep(freq, dur, type, vol, when, slideTo) {
   withAudio(ctx => {
     const t = ctx.currentTime + (when || 0);
@@ -343,6 +382,7 @@ const sfxCount   = n => beep(n ? 880 : 520, n ? .22 : .12, "square", .16);
 const sfxOver    = () => { [523,659,784,1046].forEach((f,i)=>beep(f,.18,"square",.15,i*.13)); };
 /* 測試用：俾 OfflineAudioContext 測量音效實際輸出 */
 function __testSetAudioContext(ctx) {
+  ctx.__bmbTest = true;
   AC = ctx;
   masterGain = ctx.createGain(); masterGain.gain.value = .9; masterGain.connect(ctx.destination);
 }
@@ -910,7 +950,7 @@ initUI();
 
 /* 測試介面（俾自動化 E2E 用） */
 window.BMB = { S, ui, CHARS, genQuestion, readConfig, applyPreset, PRESET_DESC, updatePresetDesc, startGame, submitAnswer, pressKey, gameOver, analysisData, analysisText, setMode(m) { (m === "pvp" ? $("modePvp") : $("modeAi")).click(); },
-  audio: { ensureAudio, beep, noiseBurst, sfxClick, sfxCorrect, sfxWrong, sfxWok, sfxPop, sfxCount, sfxOver, __testSetAudioContext, state: () => (AC ? AC.state : "none"), isMuted: () => muted },
+  audio: { ensureAudio, beep, noiseBurst, sfxClick, sfxCorrect, sfxWrong, sfxWok, sfxPop, sfxCount, sfxOver, __testSetAudioContext, rebuildAudioContext, ctx: () => AC, watch: () => ({ stuck: ACWatch.stuck, rebuilds: ACWatch.rebuilds, t: AC ? AC.currentTime : -1, id: AC ? (AC.__bmbId || 0) : 0 }), state: () => (AC ? AC.state : "none"), isMuted: () => muted },
   fx: { confettiCount: () => confettis.length, wokY: () => (wok ? wok.position.y : null), wokVisible: () => (wok ? wok.visible : false) } };
 </script>
 </body>
