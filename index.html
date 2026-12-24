@@ -49,7 +49,7 @@
             -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.3);
             border-radius: 2rem;
-            max-height: 90vh; /* 稍微縮小高度以確保在不同螢幕上的適應性 */
+            height: 90vh; max-height: 90vh; /* 稍微縮小高度以確保在不同螢幕上的適應性 */
             display: flex;
             flex-direction: column;
         }
@@ -190,9 +190,25 @@
                 </div>
             </header>
 
+            <!-- 兩級 Menu：第一級科目，第二級數學範疇 -->
+            <nav id="subjectMenu" class="shrink-0 px-1 pb-3">
+                <div class="flex gap-2" role="tablist" aria-label="科目">
+                    <button data-subject="all" class="menu-btn flex-1 py-2.5 rounded-full text-sm font-extrabold shadow-sm transition active:scale-95">全部</button>
+                    <button data-subject="maths" class="menu-btn flex-1 py-2.5 rounded-full text-sm font-extrabold shadow-sm transition active:scale-95">🔢 數學</button>
+                    <button data-subject="science" class="menu-btn flex-1 py-2.5 rounded-full text-sm font-extrabold shadow-sm transition active:scale-95">🧪 科學</button>
+                </div>
+                <div id="topicRow" class="hidden flex-wrap gap-1.5 pt-2" aria-label="數學範疇">
+                    <button data-topic="all" class="topic-btn px-3 py-2 rounded-full text-xs font-bold shadow-sm transition active:scale-95">全部數學</button>
+                    <button data-topic="calc" class="topic-btn px-3 py-2 rounded-full text-xs font-bold shadow-sm transition active:scale-95">運算挑戰</button>
+                    <button data-topic="frac" class="topic-btn px-3 py-2 rounded-full text-xs font-bold shadow-sm transition active:scale-95">分數與小數</button>
+                    <button data-topic="geo" class="topic-btn px-3 py-2 rounded-full text-xs font-bold shadow-sm transition active:scale-95">圖形與度量</button>
+                    <button data-topic="num" class="topic-btn px-3 py-2 rounded-full text-xs font-bold shadow-sm transition active:scale-95">數的認識</button>
+                </div>
+            </nav>
+
             <!-- 最新上載 + 遊戲列表：同一個滾動區，一齊碌 -->
-            <div class="overflow-y-auto px-1 custom-scrollbar flex-grow pb-4">
-            <div class="mb-4">
+            <div id="scrollArea" class="overflow-y-auto px-1 custom-scrollbar flex-grow pb-4">
+            <div id="latestSection" class="mb-4">
                 <div class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-1 px-1">最新上載</div>
                 <div class="space-y-2">
                     <a href="https://cwcg-ctrl.github.io/yotps/MATH06-3D.html" target="_blank" 
@@ -247,8 +263,14 @@
             </div>
 
             <!-- 內容列表區塊，加入滾動功能以應對更多遊戲 -->
-            <div class="space-y-2">
+            <div id="mainList" class="space-y-2">
                 
+                <div data-heading="maths" class="flex items-center gap-2 px-1 pt-1">
+                    <span class="text-sm font-extrabold text-slate-600 tracking-widest">🔢 數學</span>
+                    <span class="text-xs font-bold text-slate-400">12 個學習活動</span>
+                    <span class="flex-grow border-t border-slate-300/60"></span>
+                </div>
+
                 <!-- 遊戲 01 -->
                 <a href="https://cwcg-ctrl.github.io/yotps/MATH01.html" target="_blank" 
                    onclick="trackGameClick('數學拔河')"
@@ -464,6 +486,12 @@
                     </div>
                 </a>
 
+                <div data-heading="science" class="flex items-center gap-2 px-1 pt-3">
+                    <span class="text-sm font-extrabold text-slate-600 tracking-widest">🧪 科學</span>
+                    <span class="text-xs font-bold text-slate-400">2 個學習活動</span>
+                    <span class="flex-grow border-t border-slate-300/60"></span>
+                </div>
+
                 <!-- 遊戲 11 -->
                 <a href="https://cwcg-ctrl.github.io/yotps/SCIENCE60.html" target="_blank" 
                    onclick="trackGameClick('香港科學探索城')"
@@ -499,6 +527,12 @@
                         </svg>
                     </div>
                 </a>
+                <div data-heading="soon" class="flex items-center gap-2 px-1 pt-3">
+                    <span class="text-sm font-extrabold text-slate-600 tracking-widest">🔒 即將推出</span>
+                    <span class="text-xs font-bold text-slate-400"></span>
+                    <span class="flex-grow border-t border-slate-300/60"></span>
+                </div>
+
                 <!-- 敬請期待 10 -->
                 <div class="link-card flex items-center p-3 rounded-xl bg-slate-50/50 border border-dashed border-slate-300 opacity-80 cursor-not-allowed">
                     <div class="icon-box w-10 h-10 bg-slate-300 text-white text-lg rounded-lg flex items-center justify-center shadow-md">
@@ -563,5 +597,54 @@
     document.addEventListener('fullscreenchange', function(){ if(!document.fullscreenElement){ document.getElementById('qrFull').classList.add('hidden'); } });
     </script>
 
+    <script>
+    // 兩級 Menu 篩選：第一級科目，第二級數學範疇（預設全部，唔收埋任何卡）
+    (function(){
+      var TOPIC = {
+        "MATH01.html":"calc","MATH09.html":"calc","MATH06.html":"calc","MATH06-3D.html":"calc",
+        "MATH02.html":"frac","MATH04.html":"frac","MATH05.html":"frac",
+        "AREA.html":"geo","MATH03.html":"geo","NETLAB.html":"geo","MATH07.html":"geo",
+        "MATH08.html":"num"
+      };
+      var SCIENCE = {"SCIENCE60.html":1,"THERMAL.html":1};
+      var subject = "all", topic = "all";
+      var cards = Array.prototype.slice.call(document.querySelectorAll("#mainList .link-card"));
+      cards.forEach(function(card){
+        var a = card.tagName === "A" ? card : null;
+        var file = a ? a.href.split("/").pop() : "";
+        card.dataset.subject = SCIENCE[file] ? "science" : (a ? "maths" : "soon");
+        card.dataset.topic = TOPIC[file] || "";
+      });
+      function paint(btns, key, val){
+        btns.forEach(function(b){
+          var on = b.dataset[key] === val;
+          b.style.background = on ? "linear-gradient(90deg,#6366f1,#ec4899)" : "rgba(255,255,255,.65)";
+          b.style.color = on ? "#fff" : "#475569";
+        });
+      }
+      function apply(){
+        document.getElementById("latestSection").style.display = subject === "all" ? "" : "none";
+        document.getElementById("topicRow").style.display = subject === "maths" ? "flex" : "none";
+        cards.forEach(function(card){
+          var show = subject === "all"
+            || (card.dataset.subject === subject && (subject !== "maths" || topic === "all" || card.dataset.topic === topic));
+          card.style.display = show ? "" : "none";
+        });
+        document.querySelectorAll("[data-heading]").forEach(function(h){
+          h.style.display = (subject === "all" || h.dataset.heading === subject) ? "" : "none";
+        });
+        paint(Array.prototype.slice.call(document.querySelectorAll(".menu-btn")), "subject", subject);
+        paint(Array.prototype.slice.call(document.querySelectorAll(".topic-btn")), "topic", topic);
+        document.getElementById("scrollArea").scrollTop = 0;
+      }
+      document.querySelectorAll(".menu-btn").forEach(function(b){
+        b.addEventListener("click", function(){ subject = b.dataset.subject; topic = "all"; apply(); });
+      });
+      document.querySelectorAll(".topic-btn").forEach(function(b){
+        b.addEventListener("click", function(){ topic = b.dataset.topic; apply(); });
+      });
+      apply();
+    })();
+    </script>
 </body>
 </html>
