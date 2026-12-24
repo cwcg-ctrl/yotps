@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面積公式點樣嚟？｜剪拼動畫</title>
+<meta name="description" content="用剪拼動畫解釋正方形、長方形、平行四邊形、三角形、梯形同圓形嘅面積公式。">
+<style>
+  :root{
+    --ink:#17233b; --muted:#5b6b85; --paper:#fffdf7; --card:#ffffff;
+    --accent:#f59e0b; --accent2:#f97316; --accent-soft:#fef3c7;
+    --line:#e7e2d5; --shadow:0 18px 45px rgba(23,35,59,.13);
+    --radius:24px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"PingFang TC","PingFang HK","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 480px at 8% -8%, #fde68a55, transparent 60%),
+      radial-gradient(820px 520px at 105% 0%, #bae6fd66, transparent 55%),
+      linear-gradient(180deg,#fff8e6 0%,#f7fbff 52%,#fdf7ff 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 20px 44px}
+  header{text-align:center;padding:14px 8px 6px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;background:#17233b;color:#fff;
+    padding:7px 16px;border-radius:999px;font-size:15px;font-weight:700;letter-spacing:.08em;
+  }
+  .badge i{width:9px;height:9px;border-radius:50%;background:#fbbf24;display:inline-block}
+  h1{font-size:clamp(38px,6vw,64px);line-height:1.12;margin:16px 0 10px;letter-spacing:.01em}
+  h1 .hl{color:var(--accent2);white-space:nowrap}
+  .sub{font-size:clamp(17px,2.4vw,21px);color:var(--muted);margin:0 auto;max-width:760px;line-height:1.65}
+  .sub b{color:var(--ink)}
+  .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:30px 0 18px}
+  .tab{
+    appearance:none;border:2px solid transparent;background:rgba(255,255,255,.82);
+    border-radius:18px;padding:14px 6px 12px;cursor:pointer;color:var(--ink);
+    font:inherit;text-align:center;transition:transform .18s,border-color .18s,box-shadow .18s,background .18s;
+    box-shadow:0 4px 14px rgba(23,35,59,.06);
+  }
+  .tab:hover{transform:translateY(-3px)}
+  .tab:focus-visible,.btn:focus-visible,.seg button:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+  .tab .icon{height:40px;display:flex;align-items:center;justify-content:center;margin-bottom:7px}
+  .tab .shape{display:block;background:var(--c)}
+  .tab .name{font-size:19px;font-weight:800;display:block}
+  .tab .mini{font-size:13.5px;color:var(--muted);display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+  .tab[aria-selected="true"]{border-color:var(--c);background:#fff;box-shadow:0 12px 26px rgba(23,35,59,.14);transform:translateY(-3px)}
+  .sh-square{width:32px;height:32px;border-radius:5px}
+  .sh-rect{width:42px;height:27px;border-radius:5px}
+  .sh-para{width:42px;height:27px;transform:skewX(-18deg);border-radius:4px}
+  .sh-tri{width:40px;height:34px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .sh-trap{width:44px;height:30px;clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
+  .sh-circle{width:34px;height:34px;border-radius:50%}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;
+    display:grid;grid-template-columns:minmax(0,1fr) 348px;
+  }
+  .stage-box{padding:20px 20px 14px;background:
+      linear-gradient(rgba(23,35,59,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(23,35,59,.045) 1px,transparent 1px),
+      #fffdf7;
+    background-size:28px 28px;
+  }
+  .stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:2px 4px 8px}
+  .stage-head h2{font-size:clamp(26px,3.4vw,34px);margin:0}
+  .stage-head .goal{color:var(--muted);font-size:16.5px}
+  svg#stage{width:100%;height:auto;display:block}
+  .caption{
+    margin:4px 2px 8px;background:#17233b;color:#fff;border-radius:16px;
+    padding:15px 20px;font-size:clamp(18px,2.5vw,22px);line-height:1.55;font-weight:700;
+    display:flex;gap:14px;align-items:flex-start;min-height:76px;
+  }
+  .caption .step-no{
+    flex:0 0 auto;background:var(--accent);color:#17233b;border-radius:999px;
+    font-size:15px;font-weight:900;padding:4px 12px;margin-top:3px;white-space:nowrap;
+  }
+  .progress{height:8px;background:#ece7da;border-radius:99px;overflow:hidden;margin:0 2px 6px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .12s linear}
+  .panel{border-left:1px solid var(--line);padding:22px 22px 20px;background:linear-gradient(180deg,#fff,#fffaf0);display:flex;flex-direction:column;gap:18px}
+  .btn-row{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
+  .btn{
+    appearance:none;border:0;cursor:pointer;font:inherit;font-weight:900;font-size:19px;
+    border-radius:15px;padding:14px 10px;transition:transform .15s,filter .15s,background .15s;
+  }
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+  .btn:active{transform:translateY(0)}
+  .btn-play{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 22px rgba(249,115,22,.35)}
+  .btn-replay{background:#eef2f7;color:var(--ink)}
+  .panel h3{font-size:16px;letter-spacing:.14em;color:var(--muted);margin:0 0 10px}
+  .slider-row{margin-bottom:14px}
+  .slider-row label{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;font-weight:800;margin-bottom:6px}
+  .slider-row label output{color:var(--accent2);font-variant-numeric:tabular-nums;font-size:19px}
+  input[type=range]{width:100%;height:34px;accent-color:var(--accent2);cursor:pointer;margin:0}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg button{
+    appearance:none;font:inherit;font-weight:800;font-size:17px;padding:10px 4px;border-radius:12px;
+    border:2px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;transition:all .15s;
+  }
+  .seg button[aria-pressed="true"]{border-color:var(--accent2);color:var(--ink);background:var(--accent-soft)}
+  .formula-box{border:2px dashed #d8d2c2;border-radius:18px;padding:16px 18px;background:#fff;transition:all .5s}
+  .formula-box .flabel{font-size:14px;letter-spacing:.16em;color:var(--muted);font-weight:800}
+  .formula-box .formula{font-size:clamp(21px,2.6vw,25px);font-weight:900;line-height:1.45;margin-top:6px;color:#b9c2d0;transition:color .5s}
+  .formula-box .formula .wait{font-size:18px;font-weight:700}
+  .formula-box.revealed{border:2px solid var(--accent);background:var(--accent-soft);box-shadow:0 12px 26px rgba(245,158,11,.25)}
+  .formula-box.revealed .formula{color:var(--ink)}
+  .example{background:#f4f8ff;border:1px solid #dbeafe;border-radius:18px;padding:15px 18px}
+  .example .elabel{font-size:14px;letter-spacing:.16em;color:#2563eb;font-weight:800}
+  .example .etext{font-size:19.5px;line-height:1.65;margin-top:6px;font-variant-numeric:tabular-nums}
+  .example .etext b{color:#1d4ed8}
+  .tip{font-size:15.5px;color:var(--muted);line-height:1.65;margin:0}
+  .tip b{color:var(--ink)}
+  .recap{margin-top:26px}
+  .recap h2{text-align:center;font-size:clamp(24px,3.4vw,32px);margin:0 0 6px}
+  .recap p{text-align:center;color:var(--muted);font-size:17px;margin:0 0 18px}
+  .recap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .recap-card{
+    appearance:none;font:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);
+    border-top:6px solid var(--c);border-radius:18px;padding:17px 20px;box-shadow:0 6px 18px rgba(23,35,59,.06);
+    transition:transform .16s,box-shadow .16s;color:var(--ink);
+  }
+  .recap-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(23,35,59,.12)}
+  .recap-card .rname{font-size:17px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+  .recap-card .rformula{font-size:clamp(19px,2.4vw,23px);font-weight:900;margin-top:5px;line-height:1.4}
+  .recap-card .rwhy{font-size:15.5px;color:var(--muted);margin-top:6px;line-height:1.55}
+  footer{text-align:center;color:var(--muted);font-size:15px;margin-top:30px;line-height:1.7}
+  @media (max-width:980px){
+    .card{grid-template-columns:1fr}
+    .panel{border-left:0;border-top:1px solid var(--line)}
+    .tabs{grid-template-columns:repeat(3,1fr)}
+    .recap-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:560px){
+    .wrap{padding:18px 12px 34px}
+    .tabs{gap:8px}
+    .tab .name{font-size:17px}
+    .tab .mini{display:none}
+    .stage-box{padding:14px 8px 10px}
+    .panel{padding:18px 16px}
+    .caption{padding:13px 15px;min-height:0}
+    .recap-grid{grid-template-columns:1fr}
+    .btn{font-size:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge"><i></i>小學數學・面積探究</span>
+    <h1>面積公式<span class="hl">點樣嚟？</span></h1>
+    <p class="sub">唔使死背。㩒「播放證明」，睇住圖形<b>剪一剪、拼一拼</b>，公式自己會走出嚟。仲可以拉拉桿，改邊長再睇面積點變。</p>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="選擇圖形"></nav>
+
+  <main class="card">
+    <section class="stage-box" aria-label="動畫舞台">
+      <div class="stage-head">
+        <h2 id="shapeTitle"></h2>
+        <span class="goal" id="shapeGoal"></span>
+      </div>
+      <svg id="stage" viewBox="0 0 920 600" role="img" aria-label="面積剪拼動畫"></svg>
+      <div class="caption" aria-live="polite">
+        <span class="step-no" id="stepNo">第 1 步</span>
+        <span id="stepText"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+    </section>
+
+    <aside class="panel">
+      <div class="btn-row">
+        <button class="btn btn-play" id="playBtn" type="button">▶ 播放證明</button>
+        <button class="btn btn-replay" id="replayBtn" type="button">↺ 重播</button>
+      </div>
+
+      <section>
+        <h3>拉一拉，改吓數字</h3>
+        <div id="sliders"></div>
+        <div id="extraControls"></div>
+      </section>
+
+      <section class="formula-box" id="formulaBox">
+        <div class="flabel">面積公式</div>
+        <div class="formula" id="formulaText"></div>
+      </section>
+
+      <section class="example">
+        <div class="elabel">代入數字試吓</div>
+        <div class="etext" id="exampleText"></div>
+      </section>
+
+      <p class="tip" id="tipText"></p>
+    </aside>
+  </main>
+
+  <section class="recap">
+    <h2>六條公式，一個道理</h2>
+    <p>全部都係將圖形變成「長方形」，再用長 × 闊。㩒任何一張卡，返去睇證明。</p>
+    <div class="recap-grid" id="recapGrid"></div>
+  </section>
+
+  <footer>面積單位係 cm²（平方厘米）：1 cm² 就係邊長 1 cm 嘅正方形咁大。<br>圓形嗰個拼法係近似——扇形分得越細，拼出嚟越接近長方形。</footer>
+</div>
+<script>
+"use strict";
+/* ================= 計算（純函數，俾驗證 script 呼叫） ================= */
+const CALC = {
+  square:        v => v.side * v.side,
+  rectangle:     v => v.length * v.width,
+  parallelogram: v => v.base * v.height,
+  triangle:      v => v.base * v.height / 2,
+  trapezoid:     v => (v.upper + v.lower) * v.height / 2,
+  circle:        v => Math.PI * v.radius * v.radius
+};
+const fmt = n => {
+  const r = Math.round(n * 100) / 100;
+  return Number.isInteger(r) ? String(r) : String(r);
+};
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const ease = x => x < .5 ? 2*x*x : 1 - Math.pow(-2*x + 2, 2) / 2;
+const lerp = (a, b, k) => a + (b - a) * k;
+
+/* ================= 六種圖形設定 ================= */
+const SHAPES = {
+  square: {
+    name:"正方形", icon:"sh-square", color:"#f59e0b", color2:"#fbbf24", soft:"#fef3c7",
+    mini:"邊長 × 邊長", goal:"用 1 cm² 格仔鋪滿佢",
+    params:[{key:"side",label:"邊長",min:3,max:8,step:1,val:5}],
+    steps:[
+      "呢個正方形每邊咁長。面積即係：入面可以鋪幾多個 1 cm² 格仔？",
+      "逐格鋪上去……每一行鋪到嘅格仔數，就係邊長咁多格。",
+      "有幾多行？又係邊長咁多行。所以格仔總數 = 邊長 × 邊長。",
+      "數完喇！唔使逐格數，邊長乘邊長就係面積。"
+    ],
+    formula:"正方形面積 = 邊長 × 邊長",
+    example:v => `${fmt(v.side)} × ${fmt(v.side)} = <b>${fmt(CALC.square(v))} cm²</b>`,
+    tip:"<b>記法：</b>正方形四邊一樣長，所以「長 × 闊」變成「邊長 × 邊長」。"
+  },
+  rectangle: {
+    name:"長方形", icon:"sh-rect", color:"#0ea5e9", color2:"#38bdf8", soft:"#e0f2fe",
+    mini:"長 × 闊", goal:"用 1 cm² 格仔鋪滿佢",
+    params:[
+      {key:"length",label:"長",min:4,max:10,step:1,val:8},
+      {key:"width",label:"闊",min:3,max:7,step:1,val:5}
+    ],
+    steps:[
+      "長方形嘅面積，一樣係數入面有幾多個 1 cm² 格仔。",
+      "逐格鋪……每一行有「長」咁多格。",
+      "一共有「闊」咁多行。格仔總數 = 長 × 闊。",
+      "所以唔使逐格數：長乘闊，就係面積。其他圖形嘅公式，全部都由呢度變出嚟！"
+    ],
+    formula:"長方形面積 = 長 × 闊",
+    example:v => `${fmt(v.length)} × ${fmt(v.width)} = <b>${fmt(CALC.rectangle(v))} cm²</b>`,
+    tip:"<b>關鍵：</b>之後五種圖形，全部都係想辦法變成呢個長方形。"
+  },
+  parallelogram: {
+    name:"平行四邊形", icon:"sh-para", color:"#8b5cf6", color2:"#a78bfa", soft:"#ede9fe",
+    mini:"底 × 高", goal:"剪一角，拼成長方形",
+    params:[
+      {key:"base",label:"底",min:5,max:10,step:1,val:8},
+      {key:"height",label:"高",min:3,max:7,step:1,val:5}
+    ],
+    steps:[
+      "平行四邊形斜斜哋，唔可以直接數格仔。留意條虛線：佢係「高」，同底成直角。",
+      "沿住條高剪開，剪出左邊嗰個三角形。",
+      "將個三角形平移到右邊……啱啱好填滿個缺口，變成長方形！",
+      "呢個長方形嘅長 = 原來嘅底，闊 = 原來嘅高。所以面積 = 底 × 高。斜邊有幾長，唔關事！"
+    ],
+    formula:"平行四邊形面積 = 底 × 高",
+    example:v => `${fmt(v.base)} × ${fmt(v.height)} = <b>${fmt(CALC.parallelogram(v))} cm²</b>`,
+    tip:"<b>易錯位：</b>要用「高」唔係斜邊長。高一定要同底成直角。"
+  },
+  triangle: {
+    name:"三角形", icon:"sh-tri", color:"#10b981", color2:"#34d399", soft:"#d1fae5",
+    mini:"底 × 高 ÷ 2", goal:"兩個拼埋，變平行四邊形",
+    params:[
+      {key:"base",label:"底",min:5,max:10,step:1,val:8},
+      {key:"height",label:"高",min:3,max:7,step:1,val:5}
+    ],
+    steps:[
+      "三角形嘅高，係由頂點垂直落到底嗰條虛線。",
+      "複製多一個一模一樣嘅三角形出嚟。",
+      "將複製嗰個轉半圈（180°），同原來嗰個拼埋……變成平行四邊形！",
+      "平行四邊形面積 = 底 × 高。一個三角形只係佢嘅一半，所以要除 2。"
+    ],
+    formula:"三角形面積 = 底 × 高 ÷ 2",
+    example:v => `${fmt(v.base)} × ${fmt(v.height)} ÷ 2 = <b>${fmt(CALC.triangle(v))} cm²</b>`,
+    tip:"<b>點解除 2？</b>因為要用兩個三角形先拼到平行四邊形，一個梗係一半。"
+  },
+  trapezoid: {
+    name:"梯形", icon:"sh-trap", color:"#ec4899", color2:"#f472b6", soft:"#fce7f3",
+    mini:"（上底＋下底）× 高 ÷ 2", goal:"兩個拼埋，變平行四邊形",
+    params:[
+      {key:"upper",label:"上底",min:3,max:8,step:1,val:4},
+      {key:"lower",label:"下底",min:5,max:10,step:1,val:8},
+      {key:"height",label:"高",min:3,max:7,step:1,val:5}
+    ],
+    steps:[
+      "梯形有兩條平行嘅邊：短嗰條叫上底，長嗰條叫下底，中間距離係高。",
+      "複製多一個一模一樣嘅梯形出嚟。",
+      "轉半圈拼埋……上底同下底接埋一齊，變成平行四邊形，底 = 上底 ＋ 下底。",
+      "平行四邊形面積 =（上底＋下底）× 高。一個梯形係一半，所以除 2。"
+    ],
+    formula:"梯形面積 =（上底＋下底）× 高 ÷ 2",
+    example:v => `（${fmt(v.upper)}＋${fmt(v.lower)}）× ${fmt(v.height)} ÷ 2 = <b>${fmt(CALC.trapezoid(v))} cm²</b>`,
+    tip:"<b>記法：</b>先將上底下底加埋，當佢係平行四邊形條底，計完記得除 2。"
+  },
+  circle: {
+    name:"圓形", icon:"sh-circle", color:"#f97316", color2:"#fb923c", soft:"#ffedd5",
+    mini:"π × 半徑 × 半徑", goal:"切成扇形，拼成近似長方形",
+    params:[{key:"radius",label:"半徑 r",min:2,max:5,step:0.5,val:3.5}],
+    steps:[
+      "圓形冇直邊，數格仔好難。由圓心出發，將佢切成好多等分扇形。",
+      "將扇形一上一下交錯排開……",
+      "排好之後，形狀接近一個長方形：闊係半徑 r，長大約係圓周嘅一半，即係 πr。",
+      "長方形面積 = πr × r，所以圓形面積 = πr²。扇形分得越細，拼出嚟越接近長方形——試吓揀 32 等分！"
+    ],
+    formula:"圓形面積 = π × 半徑 × 半徑（πr²）",
+    example:v => `π × ${fmt(v.radius)} × ${fmt(v.radius)} ≈ <b>${fmt(CALC.circle(v))} cm²</b>`,
+    tip:"<b>留意：</b>拼出嚟只係「接近」長方形，邊有少少波浪。分得越細，波浪越細，越接近真答案。"
+  }
+};
+const ORDER = ["square","rectangle","parallelogram","triangle","trapezoid","circle"];
+
+/* ================= 狀態 ================= */
+const state = { shape:"parallelogram", t:0, playing:false, raf:0, sectors:16 };
+const values = {};
+for (const id of ORDER){
+  values[id] = {};
+  for (const p of SHAPES[id].params) values[id][p.key] = p.val;
+}
+const $ = id => document.getElementById(id);
+const stage = $("stage");
+
+/* ================= SVG 小工具 ================= */
+let T = null; // cm -> px 變換
+function makeTransform(bounds){
+  const [x0,y0,x1,y1] = bounds;
+  const W=920,H=600,padX=86,padTop=64,padBot=92;
+  const scale = Math.min((W-padX*2)/(x1-x0), (H-padTop-padBot)/(y1-y0));
+  const cx=(x0+x1)/2, cy=(y0+y1)/2;
+  T = { scale,
+    X:x=>W/2+(x-cx)*scale,
+    Y:y=>padTop+(H-padTop-padBot)/2+(y-cy)*scale };
+  return T;
+}
+const P = pts => pts.map(p=>`${T.X(p[0]).toFixed(1)},${T.Y(p[1]).toFixed(1)}`).join(" ");
+function poly(pts, fill, opts={}){
+  const o = opts.opacity==null?1:opts.opacity;
+  const stroke = opts.stroke||"#17233b";
+  const sw = opts.sw==null?3:opts.sw;
+  const dash = opts.dash?` stroke-dasharray="${opts.dash}"`:"";
+  return `<polygon points="${P(pts)}" fill="${fill}" fill-opacity="${o}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"${dash}/>`;
+}
+function line(a,b,opts={}){
+  const dash = opts.dash?` stroke-dasharray="${opts.dash}"`:"";
+  return `<line x1="${T.X(a[0])}" y1="${T.Y(a[1])}" x2="${T.X(b[0])}" y2="${T.Y(b[1])}" stroke="${opts.color||"#17233b"}" stroke-width="${opts.sw||2.5}" stroke-linecap="round"${dash} opacity="${opts.opacity==null?1:opts.opacity}"/>`;
+}
+function pill(x,y,text,opts={}){
+  if(opts.opacity!=null && opts.opacity<=0.01) return "";
+  const fs = opts.fs||21;
+  let tw=0;
+  for(const ch of text){
+    if(/[\u2e80-\u9fff\uff00-\uffef✂]/.test(ch)) tw+=fs*1.04;
+    else if(ch===" ") tw+=fs*0.34;
+    else if("×÷≈=＋π²".includes(ch)) tw+=fs*0.72;
+    else tw+=fs*0.60;
+  }
+  const w = tw + 34, h = fs+16;
+  const bg = opts.bg||"#17233b", fg = opts.fg||"#ffffff";
+  const op = opts.opacity==null?1:opts.opacity;
+  return `<g opacity="${op}">
+    <rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${bg}"/>
+    <text x="${x}" y="${y+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${fg}">${text}</text>
+  </g>`;
+}
+function dimH(x1,x2,yCm,label,opts={}){
+  const y=T.Y(yCm), a=T.X(x1), b=T.X(x2), op=opts.opacity==null?1:opts.opacity;
+  if(op<=0.01) return "";
+  return `<g opacity="${op}" stroke="#5b6b85" stroke-width="2">
+    <line x1="${a}" y1="${y}" x2="${b}" y2="${y}"/>
+    <line x1="${a}" y1="${y-7}" x2="${a}" y2="${y+7}"/>
+    <line x1="${b}" y1="${y-7}" x2="${b}" y2="${y+7}"/></g>
+    ${pill((a+b)/2,y,label,{fs:20,bg:opts.bg||"#5b6b85",opacity:op})}`;
+}
+function dimV(y1,y2,xCm,label,opts={}){
+  const x=T.X(xCm), a=T.Y(y1), b=T.Y(y2), op=opts.opacity==null?1:opts.opacity;
+  if(op<=0.01) return "";
+  return `<g opacity="${op}" stroke="#5b6b85" stroke-width="2">
+    <line x1="${x}" y1="${a}" x2="${x}" y2="${b}"/>
+    <line x1="${x-7}" y1="${a}" x2="${x+7}" y2="${a}"/>
+    <line x1="${x-7}" y1="${b}" x2="${x+7}" y2="${b}"/></g>
+    ${pill(x,(a+b)/2,label,{fs:20,bg:opts.bg||"#5b6b85",opacity:op})}`;
+}
+function rightAngle(x,y,dirX,dirY){
+  const s=0.42;
+  return poly([[x+dirX*s,y],[x+dirX*s,y+dirY*s],[x,y+dirY*s]],"none",{stroke:"#dc2626",sw:2.5});
+}
+function heightLine(x,yTop,yBot,labelSide,label){
+  // 虛線高 + 直角記號 + 「高 X cm」標籤
+  let s = line([x,yTop],[x,yBot],{color:"#dc2626",sw:3,dash:"8 7"});
+  s += rightAngle(x,yBot,1,-1);
+  s += pill(T.X(x)+ (labelSide||1)*64, (T.Y(yTop)+T.Y(yBot))/2, label||"高", {fs:20,bg:"#dc2626"});
+  return s;
+}
+const rot = (p,c,deg)=>{
+  const r=deg*Math.PI/180, cos=Math.cos(r), sin=Math.sin(r);
+  const dx=p[0]-c[0], dy=p[1]-c[1];
+  return [c[0]+dx*cos-dy*sin, c[1]+dx*sin+dy*cos];
+};
+
+/* ================= 各圖形繪圖（t = 0..1 證明進度） ================= */
+function drawGridShape(cfg,v,t,cols,rows){
+  makeTransform([-1.6,-1.4,cols+1.6,rows+1.9]);
+  let s="";
+  const total=cols*rows;
+  const shown = seg(t,0.08,0.78)*total;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const i=r*cols+c;
+    const k=clamp01(shown-i);
+    if(k<=0) continue;
+    const inset=(1-ease(k))*0.5;
+    const fill=(r+c)%2? cfg.color2:cfg.color;
+    s+=`<rect x="${T.X(c+inset)}" y="${T.Y(r+inset)}" width="${(1-inset*2)*T.scale}" height="${(1-inset*2)*T.scale}" rx="4" fill="${fill}" fill-opacity="${0.35+0.6*k}" stroke="#ffffff" stroke-width="2"/>`;
+  }
+  s+=`<rect x="${T.X(0)}" y="${T.Y(0)}" width="${cols*T.scale}" height="${rows*T.scale}" fill="none" stroke="#17233b" stroke-width="3.5" rx="6"/>`;
+  // 一格標籤
+  if(t>0.12) s+=pill(T.X(0.5),T.Y(0.5),"1 cm²",{fs:17,bg:"#17233b",opacity:seg(t,0.12,0.3)});
+  const count=Math.floor(Math.min(shown,total));
+  if(t>0.1 && t<0.97) s+=pill(T.X(cols/2),T.Y(-0.85),`已鋪 ${count} 格`,{fs:21,bg:cfg.color});
+  if(t>=0.97) s+=pill(T.X(cols/2),T.Y(-0.85),`一共 ${total} 格 = ${total} cm²`,{fs:22,bg:"#17233b"});
+  return s;
+}
+function drawSquare(cfg,v,t){
+  let s=drawGridShape(cfg,v,t,v.side,v.side);
+  s+=dimH(0,v.side,v.side+0.95,`邊長 ${fmt(v.side)} cm`);
+  s+=dimV(0,v.side,-1.05,`邊長 ${fmt(v.side)} cm`);
+  return s;
+}
+function drawRectangle(cfg,v,t){
+  let s=drawGridShape(cfg,v,t,v.length,v.width);
+  s+=dimH(0,v.length,v.width+0.95,`長 ${fmt(v.length)} cm`);
+  s+=dimV(0,v.width,-1.05,`闊 ${fmt(v.width)} cm`);
+  return s;
+}
+
+function drawParallelogram(cfg,v,t){
+  const b=v.base,h=v.height,sk=Math.min(2.2,b*0.32);
+  makeTransform([-1.2,-1.5,b+sk+1.2,h+2.0]);
+  const TL=[sk,0],TR=[sk+b,0],BR=[b,h],BL=[0,h];
+  const cutK=ease(seg(t,0.3,0.78));
+  const dx=b*cutK;
+  const tri=[[sk+dx,0],[sk+dx,h],[dx,h]];
+  let s="";
+  // 原形虛線影
+  s+=poly([TL,TR,BR,BL],"none",{stroke:"#94a3b8",sw:2,dash:"7 7"});
+  // 主體（剪走三角形後剩低嘅五邊形 -> 長方形）
+  s+=poly([TL,TR,BR,[sk,h]],cfg.color,{opacity:0.92});
+  // 剪出嘅三角形（平移，形狀大小不變）
+  s+=poly(tri,cfg.color2,{opacity:0.95});
+  // 高
+  s+=heightLine(sk,0,h,1,`高 ${fmt(h)} cm`);
+  // 剪刀提示
+  if(t>0.14&&t<0.82){
+    const sx=T.X(sk+dx*0.55), sy=T.Y(h*0.32);
+    s+=pill(sx,sy,"✂ 沿高剪開",{fs:19,bg:"#dc2626",opacity:Math.min(seg(t,0.14,0.26),1-seg(t,0.7,0.82))});
+  }
+  if(t>=0.82){
+    s+=pill(T.X(sk+b/2),T.Y(h/2),"長方形！",{fs:26,bg:"#17233b",opacity:seg(t,0.82,0.95)});
+  }
+  s+=dimH(sk,sk+b,-0.75,`底 ${fmt(b)} cm`,{bg:"#17233b"});
+  s+=dimH(0,b,h+1.0,`底 ${fmt(b)} cm`,{bg:"#17233b"});
+  return s;
+}
+
+function drawTriangle(cfg,v,t){
+  const b=v.base,h=v.height,apex=b*0.38;
+  makeTransform([-1.2,-1.5,b+apex+1.2,h+2.35]);
+  const A=[0,h],B=[b,h],C=[apex,0],D=[b+apex,0];
+  const M=[(B[0]+C[0])/2,(B[1]+C[1])/2];
+  const copyIn=seg(t,0.22,0.4);
+  const ang=180*ease(seg(t,0.42,0.82));
+  const copy=[A,B,C].map(p=>rot(p,M,ang));
+  let s="";
+  if(copyIn>0) s+=poly(copy,cfg.color2,{opacity:0.25+0.7*copyIn});
+  s+=poly([A,B,C],cfg.color,{opacity:0.92});
+  // 高（由頂點垂直落底）
+  s+=heightLine(apex,0,h,1,`高 ${fmt(h)} cm`);
+  // 旋轉中心
+  if(t>0.3&&t<0.9){
+    s+=`<circle cx="${T.X(M[0])}" cy="${T.Y(M[1])}" r="7" fill="#17233b" stroke="#fff" stroke-width="2.5"/>`;
+    s+=pill(T.X(M[0])+86,T.Y(M[1])-6,"轉半圈 180°",{fs:19,bg:"#17233b",opacity:Math.min(seg(t,0.3,0.45),1-seg(t,0.78,0.9))});
+  }
+  if(t>=0.84){
+    s+=poly([A,B,D,C],"none",{stroke:"#17233b",sw:3.5});
+    s+=pill(T.X((b+apex)/2),T.Y(h+1.78),"拼成平行四邊形（底 × 高）",{fs:21,bg:"#17233b",opacity:seg(t,0.84,0.96)});
+  }
+  s+=dimH(apex,b+apex,-0.75,`底 ${fmt(b)} cm`,{bg:"#17233b",opacity:seg(t,0.84,0.96)});
+  s+=dimH(0,b,h+1.0,`底 ${fmt(b)} cm`,{bg:"#17233b"});
+  return s;
+}
+
+function drawTrapezoid(cfg,v,t){
+  const a=v.upper,b=v.lower,h=v.height;
+  const off=Math.max(0.7,(b-a)/2);
+  const TL=[off,0],TR=[off+a,0],BR=[b,h],BL=[0,h];
+  const M=[(TR[0]+BR[0])/2,h/2];
+  const TL2=[TR[0]+BR[0]-TL[0],h], BL2=[TR[0]+BR[0]-BL[0],0];
+  const maxX=Math.max(b,BL2[0]);
+  makeTransform([-1.2,-1.6,maxX+1.2,h+2.55]);
+  const copyIn=seg(t,0.22,0.4);
+  const ang=180*ease(seg(t,0.42,0.82));
+  const copy=[TL,TR,BR,BL].map(p=>rot(p,M,ang));
+  let s="";
+  if(copyIn>0) s+=poly(copy,cfg.color2,{opacity:0.25+0.7*copyIn});
+  s+=poly([TL,TR,BR,BL],cfg.color,{opacity:0.92});
+  // 高
+  const hx=off+a*0.5;
+  s+=heightLine(hx,0,h,1,`高 ${fmt(h)} cm`);
+  if(t>0.3&&t<0.9){
+    s+=`<circle cx="${T.X(M[0])}" cy="${T.Y(M[1])}" r="7" fill="#17233b" stroke="#fff" stroke-width="2.5"/>`;
+    s+=pill(T.X(M[0])+86,T.Y(M[1])-6,"轉半圈 180°",{fs:19,bg:"#17233b",opacity:Math.min(seg(t,0.3,0.45),1-seg(t,0.78,0.9))});
+  }
+  if(t>=0.84){
+    s+=poly([BL,TL2,BL2,TL],"none",{stroke:"#17233b",sw:3.5});
+    s+=pill(T.X(maxX/2),T.Y(h+1.92),`平行四邊形底 = 上底＋下底 = ${fmt(a)}＋${fmt(b)} cm`,{fs:21,bg:"#17233b",opacity:seg(t,0.84,0.96)});
+  }
+  // 上底／下底全程標示；拼完後，複製嗰個梯形接埋嘅一段都標返出嚟
+  s+=dimH(TL[0],TR[0],-0.75,`上底 ${fmt(a)} cm`,{bg:"#17233b"});
+  s+=dimH(TR[0],BL2[0],-0.75,`下底 ${fmt(b)} cm`,{bg:"#17233b",opacity:seg(t,0.84,0.96)});
+  s+=dimH(0,b,h+1.05,`下底 ${fmt(b)} cm`,{bg:"#17233b"});
+  s+=dimH(b,a+b,h+1.05,`上底 ${fmt(a)} cm`,{bg:"#17233b",opacity:seg(t,0.84,0.96)});
+  return s;
+}
+
+function sectorPath(apex,dirAngle,r,half){
+  const pts=[apex];
+  const steps=10;
+  for(let i=0;i<=steps;i++){
+    const a=dirAngle-half+2*half*i/steps;
+    pts.push([apex[0]+r*Math.cos(a),apex[1]+r*Math.sin(a)]);
+  }
+  return `<path d="M ${pts.map(p=>`${T.X(p[0]).toFixed(1)} ${T.Y(p[1]).toFixed(1)}`).join(" L ")} Z"`;
+}
+function drawCircle(cfg,v,t){
+  const r=v.radius,n=state.sectors,alpha=Math.PI/n;
+  const totalW=n*r*Math.sin(alpha);
+  makeTransform([-Math.max(r,totalW/2)-1.7,-r-1.7,Math.max(r,totalW/2)+1.7,r+2.2]);
+  const moveK=ease(seg(t,0.28,0.84));
+  let s="";
+  // 原圓虛線影
+  s+=`<circle cx="${T.X(0)}" cy="${T.Y(0)}" r="${r*T.scale}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 7" opacity="${1-moveK*0.6}"/>`;
+  for(let i=0;i<n;i++){
+    const startAng=-Math.PI/2+i*2*Math.PI/n;
+    const finalAng=(i%2===0)?-Math.PI/2:Math.PI/2;
+    let d=finalAng-startAng;
+    while(d>Math.PI)d-=2*Math.PI;
+    while(d<-Math.PI)d+=2*Math.PI;
+    const ang=startAng+d*moveK;
+    const fx=-totalW/2+(i+1)*r*Math.sin(alpha);
+    const fy=(i%2===0)?r/2:-r/2;
+    const apex=[lerp(0,fx,moveK),lerp(0,fy,moveK)];
+    const fill=i%2?cfg.color2:cfg.color;
+    s+=sectorPath(apex,ang,r,alpha)+` fill="${fill}" fill-opacity="0.92" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  // 半徑標籤（開始）
+  if(t<0.5){
+    const a=-Math.PI/5;
+    s+=line([0,0],[r*Math.cos(a),r*Math.sin(a)],{color:"#17233b",sw:3,opacity:1-seg(t,0.32,0.5)});
+    s+=pill(T.X(r*Math.cos(a)/2)+10,T.Y(r*Math.sin(a)/2)-24,`半徑 r = ${fmt(r)} cm`,{fs:20,bg:"#17233b",opacity:1-seg(t,0.32,0.5)});
+    s+=`<circle cx="${T.X(0)}" cy="${T.Y(0)}" r="6" fill="#17233b" opacity="${1-seg(t,0.32,0.5)}"/>`;
+  }
+  if(t>0.14&&t<0.5){
+    s+=pill(T.X(0),T.Y(-r-0.95),`切成 ${n} 等分扇形`,{fs:21,bg:"#dc2626",opacity:Math.min(seg(t,0.14,0.26),1-seg(t,0.4,0.5))});
+  }
+  // 拼好後標籤
+  const labK=seg(t,0.86,0.97);
+  if(labK>0){
+    s+=dimH(-totalW/2,totalW/2,r/2+1.0,"長 ≈ πr（圓周嘅一半）",{opacity:labK,bg:"#17233b"});
+    s+=dimV(-r/2,r/2,totalW/2+0.95,"闊 = r",{opacity:labK,bg:"#17233b"});
+    s+=pill(T.X(0),T.Y(-r/2-0.95),"接近長方形！",{fs:24,bg:"#17233b",opacity:labK});
+  }
+  return s;
+}
+
+const DRAW = { square:drawSquare, rectangle:drawRectangle, parallelogram:drawParallelogram,
+               triangle:drawTriangle, trapezoid:drawTrapezoid, circle:drawCircle };
+
+/* ================= UI ================= */
+function buildTabs(){
+  $("tabs").innerHTML = ORDER.map(id=>{
+    const c=SHAPES[id];
+    return `<button class="tab" role="tab" data-shape="${id}" style="--c:${c.color}" aria-selected="${id===state.shape}">
+      <span class="icon"><span class="shape ${c.icon}"></span></span>
+      <span class="name">${c.name}</span><span class="mini">${c.mini}</span></button>`;
+  }).join("");
+  document.querySelectorAll(".tab").forEach(el=>{
+    el.addEventListener("click",()=>selectShape(el.dataset.shape,true));
+  });
+  $("recapGrid").innerHTML = ORDER.map(id=>{
+    const c=SHAPES[id];
+    const why={square:"格仔：邊長行 × 邊長列",rectangle:"格仔：長行 × 闊列",
+      parallelogram:"剪一角拼成長方形",triangle:"兩個拼成平行四邊形，再除 2",
+      trapezoid:"兩個拼成平行四邊形，再除 2",circle:"扇形拼成近似長方形 πr × r"}[id];
+    return `<button class="recap-card" data-shape="${id}" style="--c:${c.color}" type="button">
+      <span class="rname">${c.name}</span>
+      <div class="rformula">${c.formula.replace(c.name+"面積 = ","")}</div>
+      <div class="rwhy">${why}</div></button>`;
+  }).join("");
+  document.querySelectorAll(".recap-card").forEach(el=>{
+    el.addEventListener("click",()=>{
+      selectShape(el.dataset.shape,true);
+      document.querySelector(".card").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  });
+}
+function buildControls(){
+  const cfg=SHAPES[state.shape], v=values[state.shape];
+  $("sliders").innerHTML = cfg.params.map(p=>`
+    <div class="slider-row">
+      <label for="sl-${p.key}">${p.label}<output id="out-${p.key}">${fmt(v[p.key])} cm</output></label>
+      <input type="range" id="sl-${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v[p.key]}" aria-label="${p.label}">
+    </div>`).join("");
+  cfg.params.forEach(p=>{
+    $("sl-"+p.key).addEventListener("input",e=>{
+      values[state.shape][p.key]=parseFloat(e.target.value);
+      $("out-"+p.key).textContent=fmt(values[state.shape][p.key])+" cm";
+      render();
+    });
+  });
+  if(state.shape==="circle"){
+    $("extraControls").innerHTML = `
+      <div class="slider-row"><label>扇形等分</label>
+      <div class="seg" role="group" aria-label="扇形等分">
+        ${[8,16,32].map(n=>`<button type="button" data-sectors="${n}" aria-pressed="${n===state.sectors}">${n} 等分</button>`).join("")}
+      </div></div>`;
+    document.querySelectorAll("[data-sectors]").forEach(el=>{
+      el.addEventListener("click",()=>{ state.sectors=parseInt(el.dataset.sectors,10); buildControls(); render(); });
+    });
+  } else {
+    $("extraControls").innerHTML="";
+  }
+}
+function stepIndex(t){ return t<0.24?0 : t<0.52?1 : t<0.84?2 : 3; }
+function render(){
+  const cfg=SHAPES[state.shape], v=values[state.shape], t=state.t;
+  document.documentElement.style.setProperty("--accent",cfg.color);
+  document.documentElement.style.setProperty("--accent2",cfg.color);
+  document.documentElement.style.setProperty("--accent-soft",cfg.soft);
+  $("shapeTitle").textContent=cfg.name;
+  $("shapeGoal").textContent="目標："+cfg.goal;
+  stage.innerHTML=DRAW[state.shape](cfg,v,t);
+  const si=stepIndex(t);
+  $("stepNo").textContent=`第 ${si+1} / 4 步`;
+  $("stepText").textContent=cfg.steps[si];
+  $("progressBar").style.width=(t*100).toFixed(1)+"%";
+  const revealed=t>=0.92;
+  $("formulaBox").classList.toggle("revealed",revealed);
+  $("formulaText").innerHTML=revealed?cfg.formula:'<span class="wait">㩒「播放證明」，睇完先揭曉……</span>';
+  $("exampleText").innerHTML=cfg.example(v);
+  $("tipText").innerHTML=cfg.tip;
+  $("playBtn").textContent=state.playing?"⏸ 暫停":(t>=1?"▶ 再睇一次":"▶ 播放證明");
+}
+function stopAnim(){ state.playing=false; cancelAnimationFrame(state.raf); }
+function play(){
+  if(state.playing){ stopAnim(); render(); return; }
+  if(state.t>=1) state.t=0;
+  state.playing=true;
+  const DURATION=5600;
+  let last=performance.now();
+  const tick=now=>{
+    if(!state.playing) return;
+    state.t=Math.min(1,state.t+(now-last)/DURATION);
+    last=now;
+    render();
+    if(state.t<1) state.raf=requestAnimationFrame(tick);
+    else { state.playing=false; render(); }
+  };
+  state.raf=requestAnimationFrame(tick);
+  render();
+}
+function selectShape(id,reset){
+  stopAnim();
+  state.shape=id;
+  if(reset) state.t=0;
+  document.querySelectorAll(".tab").forEach(el=>el.setAttribute("aria-selected",String(el.dataset.shape===id)));
+  buildControls();
+  render();
+}
+$("playBtn").addEventListener("click",play);
+$("replayBtn").addEventListener("click",()=>{ stopAnim(); state.t=0; render(); play(); });
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space" && !/INPUT|BUTTON/.test(document.activeElement.tagName)){
+    e.preventDefault(); play();
+  }
+});
+
+/* 深連結：?shape=triangle&t=1（老師派連結／驗證用） */
+(function init(){
+  const q=new URLSearchParams(location.search);
+  const sh=q.get("shape");
+  if(sh && SHAPES[sh]) state.shape=sh;
+  const tv=parseFloat(q.get("t"));
+  if(!Number.isNaN(tv)) state.t=clamp01(tv);
+  const sec=parseInt(q.get("sectors"),10);
+  if([8,16,32].includes(sec)) state.sectors=sec;
+  buildTabs();
+  selectShape(state.shape,false);
+  if(q.get("play")==="1") play();
+})();
+
+/* 俾驗證 script 用 */
+window.AreaLab={ calc:CALC, shapes:SHAPES, values, state,
+  selectShape, play,
+  setProgress:t=>{ stopAnim(); state.t=clamp01(t); render(); },
+  setValue:(shape,key,val)=>{ values[shape][key]=val; if(shape===state.shape){buildControls();render();} },
+  displayedExample:()=>$("exampleText").textContent,
+  formulaRevealed:()=>$("formulaBox").classList.contains("revealed")
+};
+</script>
+</body>
+</html>
